@@ -27,6 +27,9 @@ ENV HOME=/tmp \
 	MPLCONFIGDIR=/tmp/matplotlib \
 	PYTHONUNBUFFERED=1
 
+COPY lib/ /opt/sandbox-lib/
+ENV PYTHONPATH=/opt/sandbox-lib
+
 RUN useradd --uid 1000 --create-home sandbox
 USER 1000
 WORKDIR /workspace

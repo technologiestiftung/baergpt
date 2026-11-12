@@ -14,7 +14,7 @@ import {
 } from "./sandbox-pod";
 
 const RUN_TIMEOUT_SECONDS = 120;
-const MAX_OUTPUT_CHARS = 8_000;
+const MAX_OUTPUT_CHARS = 20_000;
 const SCRIPT_PATH = "/tmp/run-script";
 const RUN_MARKER_PATH = "/tmp/run-marker";
 
@@ -111,6 +111,19 @@ ${inputFileList}
 - Files and variables do not survive between calls unless written to ${WORKSPACE_DIR}; each call is a fresh process.
 - Each call may run for at most ${RUN_TIMEOUT_SECONDS} seconds. Print only what you need; long output is cut off.
 - Installed: pandas, numpy, openpyxl, xlsxwriter, matplotlib, seaborn, scipy, Pillow, opencv, pypdf, pikepdf, reportlab, pdfplumber, python-docx, docxtpl, python-pptx, tesseract (deu+eng), qpdf, poppler-utils, imagemagick.
+- To change, combine, compare or annotate Word files, use the installed module docx_helpers. Open the existing file and modify it in place so styles, bullets and numbering survive. Never rebuild a document from extracted text.
+  from docx import Document; import docx_helpers as dh
+  dh.outline(path)  # prints [index] style | list level | text for every paragraph
+  dh.compare(path_a, path_b)  # prints paragraphs that differ
+  doc = Document(path)
+  dh.set_text(doc, index, text)  # replace text, keep formatting
+  dh.insert_after(doc, index, text, like=other_index)  # new paragraph formatted like an existing one
+  dh.delete(doc, [indexes]); dh.highlight(doc, index, "YELLOW")
+  doc.save("${OUTPUT_DIR}/name.docx")
+  dh.missing_paragraphs(result_path, input_a, input_b)  # prints input paragraphs absent from the result
+  Indexes shift after insert or delete: edit from the bottom up or call outline again.
+- To combine documents: outline every input, pick the most complete one as the base, and decide section by section which wording to keep. Then run missing_paragraphs and either add what is missing or tell the user what was left out and why.
+- Do not add notes about your own process (such as version labels in headings) to a result file unless the user asked for them.
 - If code fails, read the error, fix it and run again.`,
 		inputSchema: z.object({
 			language: z.enum(["python", "bash"]),
