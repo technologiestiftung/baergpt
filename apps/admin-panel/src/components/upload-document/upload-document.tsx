@@ -40,7 +40,8 @@ const getStatusIcon = (status: string): React.ReactNode => {
 		status === "failed.generic" ||
 		status === "failed.duplicate" ||
 		status === "failed.format" ||
-		status === "failed.size"
+		status === "failed.size" ||
+		status === "failed.tooComplex"
 	) {
 		return <AlertTriangle className="size-4 text-red-500" />;
 	}

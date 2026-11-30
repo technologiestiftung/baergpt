@@ -53,17 +53,16 @@
 		"@repo/db-schema": "file:../../libs/db-schema",
 		"@sentry/node": "10.68.0",
 		"@supabase/supabase-js": "2.117.3",
+		"@xberg-io/xberg": "1.5.4",
 		"ai": "7.0.163",
 		"dotenv": "16.6.1",
 		"hono": "4.13.16",
 		"ioredis": "5.11.1",
 		"jsonwebtoken": "9.0.3",
-		"mammoth": "1.12.0",
 		"mistral-tokenizer-ts": "2.2.1",
 		"pdf-lib": "1.17.1",
 		"pdfjs-dist": "6.2.108",
 		"unpdf": "1.8.0",
-		"xlsx": "npm:@e965/xlsx@0.20.3",
 		"zod": "4.6.6"
 	},
 	"devDependencies": {
