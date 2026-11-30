@@ -125,11 +125,20 @@ documents.post("/process", async (c: Context) =>
 				reqId,
 			);
 
+			// The chunk rows to store: text and embedding vector per chunk. Header and
+			// footer (DOCX only) are added to the first row afterwards, so they are
+			// stored in their own columns but are part of neither the embedding vector
+			// nor the chunk text, and therefore not of the full-text search either.
+			const { headerText = null, footerText = null } = extractionResult;
+			const chunksToStore = embeddings.map((chunk, index) =>
+				index === 0 ? { ...chunk, headerText, footerText } : chunk,
+			);
+
 			// Step 3: Create complete document record
 			documentId = await userScopedDbService.logProcessedDocument(
 				documentForProcessing,
 				summaryData,
-				embeddings,
+				chunksToStore,
 			);
 
 			// Step 4: Upload file to storage
@@ -163,18 +172,10 @@ documents.post("/process", async (c: Context) =>
 			logMemory("doc:error", reqId);
 			captureError(error);
 
-			if (error instanceof Error && error.message === "failed.format") {
+			if (isFileFailure(error)) {
 				return stream.writeSSE({
 					data: JSON.stringify({
-						status: "failed.format",
-					}),
-				});
-			}
-
-			if (error instanceof Error && error.message === "failed.size") {
-				return stream.writeSSE({
-					data: JSON.stringify({
-						status: "failed.size",
+						status: error.message,
 					}),
 				});
 			}
@@ -263,6 +264,25 @@ async function cleanup(args: {
 			captureError(deleteDocumentError);
 		}
 	}
+}
+
+/**
+ * Problems with the file itself, sent to the client as their own status:
+ * - failed.format: not a supported or readable file
+ * - failed.size: over the upload size limit
+ * - failed.tooComplex: over xberg's limits (unpacked size, compression ratio,
+ *   table cells, or a file that forges its size)
+ */
+const FILE_FAILURE_STATUSES = [
+	"failed.format",
+	"failed.size",
+	"failed.tooComplex",
+];
+
+function isFileFailure(error: unknown): error is Error {
+	return (
+		error instanceof Error && FILE_FAILURE_STATUSES.includes(error.message)
+	);
 }
 
 export default documents;

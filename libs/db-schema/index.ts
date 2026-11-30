@@ -252,7 +252,9 @@ export type Database = {
 					content: string;
 					document_id: number | null;
 					folder_id: number | null;
+					footer: string | null;
 					full_text_search: unknown;
+					header: string | null;
 					id: number;
 					owned_by_user_id: string | null;
 					page: number;
@@ -264,7 +266,9 @@ export type Database = {
 					content: string;
 					document_id?: number | null;
 					folder_id?: number | null;
+					footer?: string | null;
 					full_text_search?: unknown;
+					header?: string | null;
 					id?: number;
 					owned_by_user_id?: string | null;
 					page: number;
@@ -276,7 +280,9 @@ export type Database = {
 					content?: string;
 					document_id?: number | null;
 					folder_id?: number | null;
+					footer?: string | null;
 					full_text_search?: unknown;
+					header?: string | null;
 					id?: number;
 					owned_by_user_id?: string | null;
 					page?: number;
