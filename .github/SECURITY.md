@@ -1,40 +1,37 @@
-# Sicherheitshinweise
+# Security Notice
 
-## Eine Schwachstelle melden
+## Reporting a vulnerability
 
-Bitte melde mutmaßliche Sicherheitslücken per Mail an `security@baergpt.berlin` und eröffne dafür kein öffentliches Issue.
+Please report suspected security vulnerabilities by email to `security@baergpt.berlin` and do not open a public issue for them.
 
-Hilfreich für die Bearbeitung sind:
+Helpful for handling the report:
 
-- Beschreibung des Problems und der möglichen Auswirkung
-- Betroffene Komponente (Frontend, Admin-Panel, Backend, Supabase) und URL
-- Schritte zur Reproduktion oder ein Proof of Concept
-- Falls vorhanden: ein Vorschlag zur Behebung
+- Description of the problem and its possible impact
+- Affected component (frontend, admin panel, backend, Supabase) and URL
+- Steps to reproduce or a proof of concept
+- If available: a suggested fix
 
-Wir melden uns innerhalb von 5 Werktagen zurück. Gib uns bitte angemessen Zeit, den Fehler zu beheben, bevor du ihn veröffentlichst.
+We will get back to you within 5 working days. Please give us reasonable time to fix the issue before you publish it.
 
-## Geltungsbereich
+## Scope
 
-Dieser Hinweis gilt für `www.baergpt.berlin`, `admin.baergpt.berlin`, `hilfe.baergpt.berlin` und die Backend-API.
+This notice applies to `www.baergpt.berlin`, `admin.baergpt.berlin`, `hilfe.baergpt.berlin` and the backend API.
 
-Bitte vermeide bei Tests:
+When testing, please avoid:
 
-- Tests gegen Produktionsdaten
-- automatisierte Scanner mit hohem Volumen
-- Zugriffe auf Daten, die dir nicht gehören
+- tests against production data
+- high-volume automated scanners
+- access to data that does not belong to you
 
-Für Tests in einer eigenen Umgebung beschreibt `README_DEV.md` das lokale Setup.
+For tests in your own environment, `README_DEV.md` describes the local setup.
 
-## Nicht abgedeckt
+## Not covered
 
-- Meldungen, die ein bereits kompromittiertes Konto oder Endgerät voraussetzen
-- Fehlende HTTP-Sicherheitsheader ohne nachgewiesene Auswirkung
-- Denial of Service durch Ressourcenerschöpfung
+- Reports that require an already compromised account or device
+- Missing HTTP security headers without demonstrated impact
+- Denial of service through resource exhaustion
 
-## Kontakt
+## Contact
 
-Maschinenlesbare Kontaktinformationen:
+Machine-readable contact information:
 [https://www.baergpt.berlin/.well-known/security.txt](https://www.baergpt.berlin/.well-known/security.txt)
-
-Hinweise zur Meldepflicht stehen in den Nutzungsbedingungen (§ 6.3):
-[https://www.baergpt.berlin/terms-of-use/](https://www.baergpt.berlin/terms-of-use/)

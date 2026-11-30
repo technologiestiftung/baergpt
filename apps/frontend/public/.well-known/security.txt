@@ -1,5 +1,6 @@
 Contact: mailto:security@baergpt.berlin
 Expires: 2027-11-30T23:59:59.000Z
 Canonical: https://www.baergpt.berlin/.well-known/security.txt
-Policy: https://www.baergpt.berlin/terms-of-use/
+Canonical: https://admin.baergpt.berlin/.well-known/security.txt
+Policy: https://github.com/technologiestiftung/baergpt/security/policy
 Preferred-Languages: de, en
