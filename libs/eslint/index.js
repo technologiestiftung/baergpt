@@ -46,4 +46,19 @@ export default [
 			"no-empty-pattern": "off",
 		},
 	},
+	{
+		files: ["apps/backend/src/**/*.{js,mjs,cjs,ts}"],
+		ignores: ["apps/backend/src/read-body.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector:
+						"CallExpression[callee.property.name='json'][callee.object.property.name='req']",
+					message:
+						"Read JSON request bodies only through readBody(c, schema) from src/read-body.ts so every JSON body is validated by a zod schema.",
+				},
+			],
+		},
+	},
 ];

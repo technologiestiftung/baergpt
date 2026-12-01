@@ -33,8 +33,12 @@ export class ModelService {
 			: {}),
 	};
 
+	isSupported(llmType: string): boolean {
+		return Object.hasOwn(this.handlers, llmType);
+	}
+
 	resolveLlmHandler(llmType: string): LLMHandler {
-		if (!(llmType in this.handlers)) {
+		if (!this.isSupported(llmType)) {
 			throw new Error(`LLM type ${llmType} is not supported.`);
 		}
 

@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { config } from "../config";
-import type { ActiveTools, ChatMessageBody } from "../types/common";
+import type { ActiveTools } from "../types/common";
+import { readBody } from "../read-body";
+import { chatMessageBodySchema } from "../schemas/chat-message-body-schema";
 
 const VALID_ACTIVE_TOOLS = new Set<ActiveTools>([
 	"ragSearchTool",
@@ -18,11 +20,11 @@ export const EXTERNAL_TOOLS = new Set<ActiveTools>([
 	"openDataMCPTools",
 ]);
 
-function isValidActiveTool(value: unknown): value is ActiveTools {
-	if (
-		typeof value !== "string" ||
-		!VALID_ACTIVE_TOOLS.has(value as ActiveTools)
-	) {
+const UNSUPPORTED_LLM_MODEL_MESSAGE =
+	"Invalid request: llm_model is not supported";
+
+function isValidActiveTool(value: string): value is ActiveTools {
+	if (!VALID_ACTIVE_TOOLS.has(value as ActiveTools)) {
 		return false;
 	}
 
@@ -59,45 +61,24 @@ llms.post("/just-chatting", async (c: Context) => {
 	const userScopedDbService = new UserScopedDbService(userClient);
 	const generationService = new GenerationService(userScopedDbService);
 	try {
-		const body = (await c.req.json()) as ChatMessageBody;
-		const llmModelName = body.llm_model;
-		if (!llmModelName || typeof llmModelName !== "string") {
-			return c.json(
-				{
-					error: "Invalid request: llm_model is required and must be a string",
-				},
-				400,
-			);
+		const parsedBody = await readBody(c, chatMessageBodySchema);
+		if (parsedBody.response) {
+			return parsedBody.response;
 		}
-		const llmHandler = modelService.resolveLlmHandler(llmModelName);
+		const body = parsedBody.data;
+		if (!modelService.isSupported(body.llm_model)) {
+			return c.json({ error: UNSUPPORTED_LLM_MODEL_MESSAGE }, 400);
+		}
+		const llmHandler = modelService.resolveLlmHandler(body.llm_model);
 		const allowedDocumentIds = body.allowed_document_ids || [];
 		const allowedFolderIds = body.allowed_folder_ids || [];
 		const messages = body.messages;
-		const isAddressedFormal = body.is_addressed_formal;
-		if (messages.length === 0 || !messages.at(-1)?.content) {
-			return c.json(
-				{
-					error:
-						"Invalid request: empty messages array or last message has no content",
-				},
-				400,
-			);
-		}
-
+		const isAddressedFormal = body.is_addressed_formal ?? false;
 		const extendedThinking = body.extended_thinking ?? false;
-		if (typeof extendedThinking !== "boolean") {
-			return c.json(
-				{ error: "Invalid request: extended_thinking must be a boolean" },
-				400,
-			);
-		}
 
 		const rawActiveTools = body.active_tools ?? [];
 
-		if (
-			!Array.isArray(rawActiveTools) ||
-			!rawActiveTools.every(isValidActiveTool)
-		) {
+		if (!rawActiveTools.every(isValidActiveTool)) {
 			return c.json(
 				{
 					error: `Invalid request: active_tools must be an array of valid tool names (${[...VALID_ACTIVE_TOOLS].join(", ")})`,

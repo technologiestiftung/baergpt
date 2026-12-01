@@ -89,6 +89,22 @@ describe("POST /llm/just-chatting active_tools validation", () => {
 		},
 	);
 
+	it.each(["unknown-model", "constructor"])(
+		"rejects the unsupported llm_model %s with 400",
+		async (llmModel) => {
+			const res = await postJustChatting({
+				llm_model: llmModel,
+				messages: [{ role: "user", content: "hallo" }],
+			});
+
+			expect(res.status).toBe(400);
+			const responseBody = (await res.json()) as { error?: string };
+			expect(responseBody.error).toBe(
+				"Invalid request: llm_model is not supported",
+			);
+		},
+	);
+
 	it("rejects a non-boolean extended_thinking with 400", async () => {
 		const res = await postJustChatting({
 			llm_model: "fast",
