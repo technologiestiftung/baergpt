@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
 	confirmOtp,
 	findUserByEmail,
+	signInWithOtp,
 	testWithRegisteredUser,
 } from "../fixtures/test-with-registered-user.ts";
 import { authStorageKey, supabaseAdminClient } from "../supabase.ts";
@@ -424,6 +425,52 @@ testWithLoggedInUser(
 				name: "BärGPT, der KI-Assistent für die Berliner Verwaltung",
 			}),
 		).toBeVisible();
+	},
+);
+
+testWithLoggedInUser(
+	"Logged-In User should keep their session when the URL carries another user's tokens",
+	async ({ page, account }) => {
+		const otherUserId = crypto.randomUUID();
+		const otherEmail = `jane.roe+${otherUserId}@ts.berlin`;
+
+		const { error: createUserError } =
+			await supabaseAdminClient.auth.admin.createUser({
+				id: otherUserId,
+				email: otherEmail,
+				email_confirm: true,
+				user_metadata: { first_name: "jane", last_name: "roe" },
+			});
+		expect(createUserError).toBeNull();
+
+		try {
+			const otherSession = await signInWithOtp(otherEmail);
+			const fragment = new URLSearchParams({
+				access_token: otherSession.access_token,
+				refresh_token: otherSession.refresh_token,
+				expires_in: String(otherSession.expires_in),
+				token_type: otherSession.token_type,
+				type: "magiclink",
+			});
+
+			// The fixture already opened "/", and a hash-only change would not reload the app.
+			await page.goto("about:blank");
+			await page.goto(`/#${fragment.toString()}`);
+
+			await expectGreeting(
+				page,
+				`${defaultUserFirstName} ${defaultUserLastName}`,
+			);
+
+			const storedUserId = await page.evaluate(
+				(key) =>
+					JSON.parse(window.localStorage.getItem(key) ?? "null")?.user?.id,
+				authStorageKey,
+			);
+			expect(storedUserId).toBe(account.id);
+		} finally {
+			await supabaseAdminClient.auth.admin.deleteUser(otherUserId);
+		}
 	},
 );
 
