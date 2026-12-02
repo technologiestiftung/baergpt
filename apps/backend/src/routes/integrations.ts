@@ -7,7 +7,7 @@ import {
 	integrationProviders,
 	isIntegrationProvider,
 } from "../services/integration-providers";
-import { readBody } from "../read-body";
+import { validateJsonBody } from "../validate-json-body";
 
 // Unexpected errors are captured and answered with 500 by app.onError.
 const integrations = new Hono();
@@ -32,7 +32,7 @@ integrations.put("/:provider/key", async (c: Context) => {
 		return c.json({ error: "Unknown provider" }, 404);
 	}
 
-	const parsedBody = await readBody(c, saveKeyBodySchema);
+	const parsedBody = await validateJsonBody(c, saveKeyBodySchema);
 	if (parsedBody.response) {
 		return parsedBody.response;
 	}

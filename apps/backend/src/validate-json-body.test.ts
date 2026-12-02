@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Hono } from "hono";
 import { z } from "zod";
-import { readBody } from "./read-body";
+import { validateJsonBody } from "./validate-json-body";
 
 const givenSchema = z.object({
 	name: z.string({ error: "name must be a string" }).max(5, "name too long"),
@@ -10,7 +10,7 @@ const givenSchema = z.object({
 
 function post(body: string, schema: z.ZodType = givenSchema) {
 	const app = new Hono().post("/", async (c) => {
-		const parsedBody = await readBody(c, schema);
+		const parsedBody = await validateJsonBody(c, schema);
 		if (parsedBody.response) {
 			return parsedBody.response;
 		}
@@ -24,7 +24,7 @@ function post(body: string, schema: z.ZodType = givenSchema) {
 	});
 }
 
-describe("readBody", () => {
+describe("validateJsonBody", () => {
 	it("returns the parsed body without unknown keys", async () => {
 		const actualResponse = await post(
 			JSON.stringify({ name: "a", count: 1, extra: "dropped" }),

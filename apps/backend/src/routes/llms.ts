@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { config } from "../config";
 import type { ActiveTools } from "../types/common";
-import { readBody } from "../read-body";
+import { validateJsonBody } from "../validate-json-body";
 import { chatMessageBodySchema } from "../schemas/chat-message-body-schema";
 
 const VALID_ACTIVE_TOOLS = new Set<ActiveTools>([
@@ -61,15 +61,15 @@ llms.post("/just-chatting", async (c: Context) => {
 	const userScopedDbService = new UserScopedDbService(userClient);
 	const generationService = new GenerationService(userScopedDbService);
 	try {
-		const parsedBody = await readBody(c, chatMessageBodySchema);
+		const parsedBody = await validateJsonBody(c, chatMessageBodySchema);
 		if (parsedBody.response) {
 			return parsedBody.response;
 		}
 		const body = parsedBody.data;
-		if (!modelService.isSupported(body.llm_model)) {
+		const llmHandler = modelService.findLlmHandler(body.llm_model);
+		if (!llmHandler) {
 			return c.json({ error: UNSUPPORTED_LLM_MODEL_MESSAGE }, 400);
 		}
-		const llmHandler = modelService.resolveLlmHandler(body.llm_model);
 		const allowedDocumentIds = body.allowed_document_ids || [];
 		const allowedFolderIds = body.allowed_folder_ids || [];
 		const messages = body.messages;
