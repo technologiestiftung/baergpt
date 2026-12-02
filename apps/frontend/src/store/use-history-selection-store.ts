@@ -5,6 +5,7 @@ import { useChatsStore } from "./use-chats-store.ts";
 interface HistorySelectionStore {
 	selectedChatIds: number[];
 	anchorChatId: number | null;
+	firstSelectedChatId: number | null;
 	selectRangeTo: (chatId: number) => void;
 	toggleChatSelection: (chatId: number) => void;
 	clearSelection: () => void;
@@ -15,6 +16,7 @@ export const useHistorySelectionStore = create<HistorySelectionStore>()(
 	(set, get) => ({
 		selectedChatIds: [],
 		anchorChatId: null,
+		firstSelectedChatId: null,
 
 		selectRangeTo: (chatId) => {
 			const orderedChatIds = useChatsStore.getState().chats.map(({ id }) => id);
@@ -30,7 +32,11 @@ export const useHistorySelectionStore = create<HistorySelectionStore>()(
 
 			if (anchorIndex === -1 || anchorIndex === targetIndex) {
 				// A single chat is not a multi-selection, it only sets the anchor
-				set({ selectedChatIds: [], anchorChatId: chatId });
+				set({
+					selectedChatIds: [],
+					anchorChatId: chatId,
+					firstSelectedChatId: null,
+				});
 				return;
 			}
 
@@ -40,6 +46,7 @@ export const useHistorySelectionStore = create<HistorySelectionStore>()(
 			set({
 				selectedChatIds: orderedChatIds.slice(start, end + 1),
 				anchorChatId,
+				firstSelectedChatId: anchorChatId,
 			});
 		},
 
@@ -61,11 +68,19 @@ export const useHistorySelectionStore = create<HistorySelectionStore>()(
 			set({
 				selectedChatIds: nextSelection,
 				anchorChatId: isRemovingFromExistingSelection ? anchorChatId : chatId,
+				firstSelectedChatId:
+					selectedChatIds.length === 0
+						? (baseSelection[0] ?? chatId)
+						: get().firstSelectedChatId,
 			});
 		},
 
 		clearSelection: () => {
-			set({ selectedChatIds: [], anchorChatId: null });
+			set({
+				selectedChatIds: [],
+				anchorChatId: null,
+				firstSelectedChatId: null,
+			});
 		},
 
 		keepOnlyFirstSelected: () => {
@@ -74,14 +89,18 @@ export const useHistorySelectionStore = create<HistorySelectionStore>()(
 				return;
 			}
 
-			const orderedChatIds = useChatsStore.getState().chats.map(({ id }) => id);
+			// The chat that was selected first stays (it is also the open chat)
+			const { firstSelectedChatId } = get();
 			const firstSelectedId =
-				orderedChatIds.find((id) => selectedChatIds.includes(id)) ??
-				selectedChatIds[0];
+				firstSelectedChatId !== null &&
+				selectedChatIds.includes(firstSelectedChatId)
+					? firstSelectedChatId
+					: selectedChatIds[0];
 
 			set({
 				selectedChatIds: [firstSelectedId],
 				anchorChatId: firstSelectedId,
+				firstSelectedChatId: firstSelectedId,
 			});
 		},
 	}),
