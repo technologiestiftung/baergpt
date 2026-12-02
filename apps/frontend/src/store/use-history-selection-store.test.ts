@@ -87,17 +87,17 @@ describe("useHistorySelectionStore", () => {
 		expect(useHistorySelectionStore.getState().anchorChatId).toBeNull();
 	});
 
-	it("keeps only the first selected chat in list order", () => {
-		useHistorySelectionStore.setState({
-			selectedChatIds: [20, 40, 30],
-			anchorChatId: 20,
-		});
+	it("keeps only the chat that was selected first", () => {
+		useCurrentChatIdStore.setState({ currentChatId: 20 });
+		const { toggleChatSelection } = useHistorySelectionStore.getState();
+		toggleChatSelection(40);
+		toggleChatSelection(30);
 
 		useHistorySelectionStore.getState().keepOnlyFirstSelected();
 
 		const state = useHistorySelectionStore.getState();
-		expect(state.selectedChatIds).toEqual([40]);
-		expect(state.anchorChatId).toBe(40);
+		expect(state.selectedChatIds).toEqual([20]);
+		expect(state.anchorChatId).toBe(20);
 	});
 
 	describe("toggleChatSelection", () => {
