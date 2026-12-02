@@ -95,4 +95,5 @@ Tasks on that board are sent to the Claude API. Keep personal and confidential d
 - The runner App can only manage org runners. It cannot read code, settings or secrets.
   With Asana enabled, it can also start and read workflow runs in `baergpt` (Actions: Read and write).
 - `claude.yml` refuses fork PRs: their code would run with write credentials.
+- `claude.yml` stops when the thread has text from anyone who is not `OWNER`/`MEMBER`/`COLLABORATOR` or a trusted bot (`.github/scripts/claude-thread-authors.mts`). Other threads and later comments that Claude reads itself with `gh` are not checked.
 - The App key stays on the host. Installation tokens live 1 h. VMs receive only a single-use JIT runner config.
