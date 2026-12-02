@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useChatsStore } from "../../../store/use-chats-store.ts";
 import Content from "../../../content.ts";
 import { useErrorStore } from "../../../store/error-store.ts";
@@ -17,6 +17,29 @@ export const History: React.FC = () => {
 	const { selectedChatIds, clearSelection } = useHistorySelectionStore();
 	const isMobile = useIsMobile();
 	const hasChats = useChatsStore((state) => state.chats.length >= 1);
+
+	const hasMultiSelection = selectedChatIds.length > 1;
+
+	// A click outside the sidebar (and its portaled menus/dialogs) collapses a
+	// multi-selection to its first chat.
+	useEffect(() => {
+		if (!hasMultiSelection) {
+			return;
+		}
+
+		const handlePointerDown = (event: PointerEvent) => {
+			if (
+				event.target instanceof Element &&
+				event.target.closest("aside, dialog, [role='listbox']")
+			) {
+				return;
+			}
+			useHistorySelectionStore.getState().keepOnlyFirstSelected();
+		};
+
+		document.addEventListener("pointerdown", handlePointerDown);
+		return () => document.removeEventListener("pointerdown", handlePointerDown);
+	}, [hasMultiSelection]);
 
 	const selectionStatus =
 		selectedChatIds.length > 1
