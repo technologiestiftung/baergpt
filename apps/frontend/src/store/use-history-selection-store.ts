@@ -8,6 +8,7 @@ interface HistorySelectionStore {
 	selectRangeTo: (chatId: number) => void;
 	toggleChatSelection: (chatId: number) => void;
 	clearSelection: () => void;
+	keepOnlyFirstSelected: () => void;
 }
 
 export const useHistorySelectionStore = create<HistorySelectionStore>()(
@@ -65,6 +66,23 @@ export const useHistorySelectionStore = create<HistorySelectionStore>()(
 
 		clearSelection: () => {
 			set({ selectedChatIds: [], anchorChatId: null });
+		},
+
+		keepOnlyFirstSelected: () => {
+			const { selectedChatIds } = get();
+			if (selectedChatIds.length <= 1) {
+				return;
+			}
+
+			const orderedChatIds = useChatsStore.getState().chats.map(({ id }) => id);
+			const firstSelectedId =
+				orderedChatIds.find((id) => selectedChatIds.includes(id)) ??
+				selectedChatIds[0];
+
+			set({
+				selectedChatIds: [firstSelectedId],
+				anchorChatId: firstSelectedId,
+			});
 		},
 	}),
 );
