@@ -57,6 +57,13 @@ jobs:
         with:
           fetch-depth: 1
 
+      # The agent reads the whole thread, so text from outside the team could steer it.
+      - name: Refuse threads with outside authors 🚫
+        env:
+          GH_TOKEN: ${{ github.token }}
+          THREAD: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: node .github/scripts/claude-thread-authors.mts "$THREAD"
+
       - name: Install dependencies 📦
         uses: ./.github/actions/warm-node-modules
 
