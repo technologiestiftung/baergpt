@@ -24,7 +24,7 @@ export const History: React.FC = () => {
 	// multi-selection to its first chat.
 	useEffect(() => {
 		if (!hasMultiSelection) {
-			return;
+			return undefined;
 		}
 
 		const handlePointerDown = (event: PointerEvent) => {
