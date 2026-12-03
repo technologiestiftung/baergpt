@@ -7,6 +7,7 @@ import React, {
 import { useClickOutside } from "../../../hooks/use-click-outside.ts";
 import { useDropdownKeyboard } from "../../../hooks/use-dropdown-keyboard.ts";
 import { useIsMobile } from "../../../hooks/use-mobile.tsx";
+import { useHistorySelectionStore } from "../../../store/use-history-selection-store.ts";
 import { useTooltipStore } from "../../../store/tooltip-store.ts";
 import Content from "../../../content.ts";
 import { SettingsIcon } from "../../primitives/icons/settings-icon.tsx";
@@ -63,6 +64,8 @@ export function HistoryGroupByDropdown() {
 	const handleToggleDropdown = () => {
 		hideTooltip();
 		if (!isDropdownOpen) {
+			// "Alle löschen" must not look like it targets the selected chats
+			useHistorySelectionStore.getState().keepOnlyFirstSelected();
 			const rect = selectButtonRef.current?.getBoundingClientRect();
 			if (rect) {
 				setDropdownPosition({ top: rect.bottom + 4, left: rect.left });
