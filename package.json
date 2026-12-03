@@ -33,7 +33,7 @@
     "minimatch": "10.2.6",
     "brace-expansion": "5.0.9",
     "protobufjs": "8.8.1",
-    "tar": "7.5.22",
+    "tar": "8.0.0",
     "playwright-core": "1.62.1"
   },
   "devDependencies": {
