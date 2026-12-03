@@ -157,6 +157,9 @@ resource "kubernetes_manifest" "client_traffic_policy" {
       proxyProtocol = {
         optional = true
       }
+      tls = {
+        ecdhCurves = ["X25519MLKEM768", "P-384"]
+      }
     }
   }
 
