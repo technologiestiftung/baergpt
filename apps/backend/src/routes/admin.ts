@@ -1,10 +1,27 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { PrivilegedDbService } from "../services/db-service/privileged-db-service";
 import { captureError } from "../monitoring/capture-error";
 import { serviceRoleDbClient } from "../supabase";
 import { adminAuth } from "../middleware/admin-auth";
 import { RegistrationPendingError } from "../types/common";
+import { validateJsonBody } from "../validate-json-body";
 import matomo from "./matomo";
+
+const BLANK_NAME_MESSAGE = "firstName and lastName must not be empty";
+const nameSchema = z.string({ error: BLANK_NAME_MESSAGE });
+
+const profileBodySchema = z.object({
+	firstName: nameSchema.optional(),
+	lastName: nameSchema.optional(),
+	academic_title: z.string().optional(),
+	email: z.string().optional(),
+	personal_title: z.string().optional(),
+});
+
+const adminStatusBodySchema = z.object({
+	isAdmin: z.boolean({ error: "isAdmin must be a boolean value" }),
+});
 
 const admin = new Hono();
 admin.use(adminAuth);
@@ -20,9 +37,13 @@ admin.put("/users/:userId/profile", async (c) => {
 			return c.json({ error: "User ID is required" }, 400);
 		}
 
-		const body = await c.req.json();
+		const parsedBody = await validateJsonBody(c, profileBodySchema);
+		if (parsedBody.response) {
+			return parsedBody.response;
+		}
 
-		const { firstName, lastName, academic_title, email, personal_title } = body;
+		const { firstName, lastName, academic_title, email, personal_title } =
+			parsedBody.data;
 
 		// At least one field is required
 		if (
@@ -42,11 +63,10 @@ admin.put("/users/:userId/profile", async (c) => {
 		}
 
 		const isBlankName = [firstName, lastName].some(
-			(name) =>
-				name !== undefined && (typeof name !== "string" || !name.trim()),
+			(name) => name !== undefined && !name.trim(),
 		);
 		if (isBlankName) {
-			return c.json({ error: "firstName and lastName must not be empty" }, 400);
+			return c.json({ error: BLANK_NAME_MESSAGE }, 400);
 		}
 
 		// Update profile fields (requires service role for auth.admin.updateUserById)
@@ -66,11 +86,6 @@ admin.put("/users/:userId/profile", async (c) => {
 		}
 
 		captureError(error);
-
-		if (error instanceof SyntaxError) {
-			return c.json({ error: "Invalid JSON in request body" }, 400);
-		}
-
 		return c.json({ error: "Internal Server Error" }, 500);
 	}
 });
@@ -82,20 +97,18 @@ admin.put("/users/:userId/admin", async (c) => {
 		if (!userId) {
 			return c.json({ error: "User ID is required" }, 400);
 		}
-		const { isAdmin } = await c.req.json();
-		if (typeof isAdmin !== "boolean") {
-			return c.json({ error: "isAdmin must be a boolean value" }, 400);
+		const parsedBody = await validateJsonBody(c, adminStatusBodySchema);
+		if (parsedBody.response) {
+			return parsedBody.response;
 		}
 
-		await serviceRoleAdminService.updateUserAdminStatus(userId, isAdmin);
+		await serviceRoleAdminService.updateUserAdminStatus(
+			userId,
+			parsedBody.data.isAdmin,
+		);
 		return c.json({ message: "User admin status updated successfully" });
 	} catch (error) {
 		captureError(error);
-
-		if (error instanceof SyntaxError) {
-			return c.json({ error: "Invalid JSON in request body" }, 400);
-		}
-
 		return c.json({ error: "Internal Server Error" }, 500);
 	}
 });

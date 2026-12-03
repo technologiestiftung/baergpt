@@ -33,11 +33,20 @@ export class ModelService {
 			: {}),
 	};
 
-	resolveLlmHandler(llmType: string): LLMHandler {
-		if (!(llmType in this.handlers)) {
-			throw new Error(`LLM type ${llmType} is not supported.`);
+	findLlmHandler(llmType: string): LLMHandler | undefined {
+		if (!Object.hasOwn(this.handlers, llmType)) {
+			return undefined;
 		}
 
 		return this.handlers[llmType];
+	}
+
+	resolveLlmHandler(llmType: string): LLMHandler {
+		const llmHandler = this.findLlmHandler(llmType);
+		if (!llmHandler) {
+			throw new Error(`LLM type ${llmType} is not supported.`);
+		}
+
+		return llmHandler;
 	}
 }
