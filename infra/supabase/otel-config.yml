@@ -1,4 +1,4 @@
-# OTel Collector for the Supabase VM: host + container metrics, API gateway (Envoy) logs and the host
+# OTel Collector for the Supabase VM: host + container metrics, API gateway (Envoy) logs and the
 # nginx anon-egress logs → STACKIT.
 # Env: STACKIT_OBSERVABILITY_{USERNAME,PASSWORD,METRICS_PUSH_URL,LOGS_OTLP_URL}, BAERGPT_ENV,
 # BAERGPT_HOSTNAME. LOGS_OTLP_URL must be the full ingest path (.../otlp/v1/logs), sent verbatim.
@@ -50,7 +50,7 @@ receivers:
         from: attributes.container_id
         to: attributes["container.id"]
 
-  # Host files, not containers: nginx runs on the VM. Blocked-request lines contain client IPs.
+  # Host files, not container output: nginx writes its logs to /var/log/nginx on the VM. Blocked-request lines contain client IPs.
   filelog/anon-egress:
     include:
       - /hostfs/var/log/anon-egress-blocklist.log

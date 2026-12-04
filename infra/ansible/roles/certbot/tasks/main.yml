@@ -55,7 +55,7 @@
     dest: /etc/letsencrypt/renewal-hooks/pre/stop-nginx.sh
     content: |
       #!/bin/bash
-      systemctl stop nginx
+      docker stop supabase-nginx
     mode: "0755"
 
 - name: Ensure certbot renewal post-hook dir exists
@@ -69,7 +69,7 @@
     dest: /etc/letsencrypt/renewal-hooks/post/start-nginx.sh
     content: |
       #!/bin/bash
-      systemctl start nginx
+      docker start supabase-nginx
     mode: "0755"
 
 - name: Schedule certbot renewal

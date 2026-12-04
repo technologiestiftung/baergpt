@@ -32,7 +32,7 @@ Only the **Kong gateway** access logs + error/crit/alert/emerg lines, shipped un
 stream label `service_name=supabase-<env>` (filter by `container.id` in structured metadata).
 Everything else on container stdout is dropped (see `filter/gateway-only`).
 
-The **Tor/Mullvad block** (host nginx, not a container) ships under its own stream
+The **Tor/Mullvad block** (log files on the host, not container output) ships under its own stream
 `service_name=supabase-<env>-anon-egress`, kept apart so its 403s don't skew the Kong 5xx ratio:
 
 - `/var/log/anon-egress-blocklist.log` — one JSON status line per hourly refresh.

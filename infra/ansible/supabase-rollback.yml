@@ -83,9 +83,8 @@
 
     # supabase-upgrade.yml closes it for the upgrade.
     - name: Reopen public access
-      ansible.builtin.service:
-        name: nginx
-        state: started
+      ansible.builtin.command:
+        cmd: docker start supabase-nginx
 
     # A used point would make the next upgrade skip its pre-flight checks and take no new rollback point.
     - name: Retire the used rollback point
