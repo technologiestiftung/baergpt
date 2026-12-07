@@ -5,7 +5,10 @@
 			"source": "/(.*)",
 			"headers": [
 				{ "key": "X-Frame-Options", "value": "DENY" },
-				{ "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" }
+				{
+					"key": "Content-Security-Policy",
+					"value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://baergpt-dns.stackit.rocks https://baergpt-staging.stackit.rocks https://api.baergpt.berlin https://api.baergpt-ske.stackit.rocks https://api-staging.baergpt-ske.stackit.rocks https://api-sandbox.baergpt-ske.stackit.rocks https://baer-gpt-v2-api-database.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+				}
 			]
 		}
 	]

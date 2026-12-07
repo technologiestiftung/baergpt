@@ -112,7 +112,7 @@ runs:
     - name: Install dependencies 📦
       if: steps.cache-npm-deps.outputs.cache-hit != 'true'
       shell: bash
-      run: npm ci
+      run: npm ci --ignore-scripts
 
     - name: Install 1Password CLI 🔐
       if: inputs.install-1password == 'true'

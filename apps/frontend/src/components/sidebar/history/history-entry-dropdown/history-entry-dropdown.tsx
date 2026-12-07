@@ -1,10 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useDropdownKeyboard } from "../../../../hooks/use-dropdown-keyboard";
+import { useIsMobile } from "../../../../hooks/use-mobile.tsx";
+import useExportDropdownPosition from "../../../chat/hooks/use-export-dropdown-position.ts";
 import Content from "../../../../content";
 import type { Chat } from "../../../../common";
-import { showDeleteHistoryEntryDialog } from "../delete-history-entry/delete-history-entry-dialog";
-import { useHistoryEntryDeleteStore } from "../../../../store/use-history-entry-delete-store";
-import { DeleteElementIcon } from "../../../primitives/icons/delete-element-icon";
+import {
+	showDeleteHistoryEntryDialog,
+	showDeleteSelectedHistoryEntriesDialog,
+} from "../delete-history-entry/delete-history-entries-dialog";
+import { useSelectedChatCount } from "../../../../store/use-history-selection-store";
+import { BucketIcon } from "../../../primitives/icons/bucket-icon.tsx";
 
 interface HistoryEntryDropdownProps {
 	chat: Chat;
@@ -12,6 +18,7 @@ interface HistoryEntryDropdownProps {
 	onClose: () => void;
 	onRename: () => void;
 	triggerRef: React.RefObject<HTMLButtonElement | null>;
+	menuRef: React.RefObject<HTMLDivElement | null>;
 }
 
 export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
@@ -20,28 +27,22 @@ export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
 	onClose,
 	onRename,
 	triggerRef,
+	menuRef,
 }) => {
-	const { setHistoryEntryToDeleteId, setHistoryEntryToDeleteName } =
-		useHistoryEntryDeleteStore();
-	const [position, setPosition] = useState<{ top: number; right: number }>({
-		top: 0,
-		right: 0,
-	});
-
-	const calculatePosition = () => {
-		if (triggerRef.current) {
-			const rect = triggerRef.current.getBoundingClientRect();
-			return { top: rect.bottom, right: window.innerWidth - rect.right };
-		}
-		return { top: 0, right: 0 };
-	};
+	const selectedChatCount = useSelectedChatCount(chat.id);
+	const isMobile = useIsMobile();
+	const { coords, updateCoords } = useExportDropdownPosition(
+		triggerRef,
+		menuRef,
+		isMobile ? "right" : "left",
+	);
 
 	useEffect(() => {
 		if (isOpen) {
-			setPosition(calculatePosition());
+			updateCoords();
 
 			const handleScroll = () => {
-				setPosition(calculatePosition());
+				updateCoords();
 			};
 
 			const scrollContainer = document.querySelector(".history-scrollbar");
@@ -56,7 +57,7 @@ export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
 			};
 		}
 		return undefined;
-	}, [isOpen, triggerRef]);
+	}, [isOpen, triggerRef, isMobile]);
 
 	const handleRename = () => {
 		onClose();
@@ -65,12 +66,25 @@ export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
 
 	const handleDelete = () => {
 		onClose();
-		setHistoryEntryToDeleteId(chat.id);
-		setHistoryEntryToDeleteName(chat.name.replace(/[#`>*]/g, ""));
-		showDeleteHistoryEntryDialog();
+		showDeleteHistoryEntryDialog(chat.id, chat.name);
 	};
 
-	const dropdownItems = [
+	const handleDeleteSelected = () => {
+		onClose();
+		showDeleteSelectedHistoryEntriesDialog();
+	};
+
+	const deleteSelectedItem = {
+		action: handleDeleteSelected,
+		label: Content["historyEntryDropdown.selection.delete"].replace(
+			"{count}",
+			String(selectedChatCount),
+		),
+		style: "hover:bg-warning-50 text-warning-120",
+		icon: <BucketIcon className="size-5" />,
+	};
+
+	const singleChatItems = [
 		{
 			action: handleRename,
 			label: Content["historyEntryDropdown.rename"],
@@ -88,10 +102,15 @@ export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
 		{
 			action: handleDelete,
 			label: Content["historyEntryDropdown.delete"],
-			style: "group/delete text-warning-100 hover:text-dunkelblau-80",
-			icon: <DeleteElementIcon />,
+			style: "hover:bg-warning-50 text-warning-120",
+			icon: <BucketIcon className="size-5" />,
 		},
 	];
+
+	const isSelectionMenu = selectedChatCount > 1;
+	const dropdownItems = isSelectionMenu
+		? [deleteSelectedItem]
+		: singleChatItems;
 
 	const { optionButtonRefs, handleKeyDown } = useDropdownKeyboard({
 		items: dropdownItems,
@@ -104,10 +123,11 @@ export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
 		return null;
 	}
 
-	return (
+	return createPortal(
 		<div
-			className="fixed z-50 w-fit bg-white rounded-3px shadow-custom-shadow shadow-dunkelblau-100/10 p-1"
-			style={{ top: `${position.top}px`, right: `${position.right}px` }}
+			ref={menuRef}
+			className={`fixed z-[70] w-fit rounded-3px shadow-custom-shadow shadow-dunkelblau-100/10 p-1 bg-hellblau-30`}
+			style={{ top: coords?.top, left: coords?.left }}
 			onKeyDown={handleKeyDown}
 			role="listbox"
 		>
@@ -123,12 +143,14 @@ export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
 									optionButtonRefs.current.delete(index);
 								}
 							}}
-							className={`flex items-center w-full h-9 pl-1.5 pr-3 py-1 gap-x-2 text-left rounded-3px focus-visible:outline-2px ${item.style}`}
+							className={`flex items-center w-full text-left rounded-3px focus-visible:outline-2px gap-x-1 py-2 px-3 ${item.style}`}
 							onClick={item.action}
 							aria-label={item.label}
 							role="option"
 						>
-							<div className="flex items-center justify-center rounded-3px shrink-0 size-8">
+							<div
+								className={`flex items-center justify-center rounded-3px shrink-0`}
+							>
 								{item.icon}
 							</div>
 							<span className="text-sm leading-5">{item.label}</span>
@@ -136,6 +158,7 @@ export const HistoryEntryDropdown: React.FC<HistoryEntryDropdownProps> = ({
 					</li>
 				))}
 			</ul>
-		</div>
+		</div>,
+		document.body,
 	);
 };

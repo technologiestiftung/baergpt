@@ -13,10 +13,12 @@ import {
 	CHATS_PAGE_SIZE,
 } from "../api/chat/get-chats.ts";
 import { insertChat as insertChatIntoDb } from "../api/chat/insert-chat.ts";
-import { deleteChat as deleteChatFromDb } from "../api/chat/delete-chat.ts";
+import { deleteChats as deleteChatsFromDb } from "../api/chat/delete-chats.ts";
+import { deleteAllChats as deleteAllChatsFromDb } from "../api/chat/delete-all-chats.ts";
 import { renameChat as renameChatInDb } from "../api/chat/rename-chat.ts";
 import { getMessages as getMessagesFromDb } from "../api/message/get-messages.ts";
 import { insertMessage as insertMessageIntoDb } from "../api/message/insert-message.ts";
+import { useAuthStore } from "./auth-store.ts";
 import { useErrorStore } from "./error-store.ts";
 import { useFileUploadsStore } from "./use-file-uploads-store.ts";
 import type {
@@ -30,6 +32,26 @@ import { usePublicDocumentsStore } from "./use-public-documents-store.ts";
 
 let getChatsDebounceTimeout: ReturnType<typeof setTimeout>;
 let visibleInfoMessageTimeout: ReturnType<typeof setTimeout>;
+
+let deletionEpoch = 0;
+const deletedChatIdSet = new Set<number>();
+let allChatsDeletedAtEpoch: number | null = null;
+
+/** Bumped on every committed chat deletion; capture before an async fetch. */
+export const getChatsDeletionEpoch = () => deletionEpoch;
+
+export const wasChatDeleted = (chatId: number, epochAtStart: number) => {
+	if (deletionEpoch === epochAtStart) {
+		return false;
+	}
+	if (
+		allChatsDeletedAtEpoch !== null &&
+		allChatsDeletedAtEpoch > epochAtStart
+	) {
+		return true;
+	}
+	return deletedChatIdSet.has(chatId);
+};
 
 /**
  * Client-generated ids for not-yet-persisted messages. Always negative so
@@ -59,7 +81,8 @@ interface ChatStore {
 		chatMessage: NewChatMessage,
 	): Promise<ChatWithMessages>;
 	createChat(firstMessage: NewChatMessage): Promise<ChatWithMessages>;
-	deleteChat(chatId: number): Promise<void>;
+	deleteChats(chatIds: number[]): Promise<void>;
+	deleteAllChats(): Promise<void>;
 	renameChat(chatId: number, newName: string): Promise<void>;
 	addMessageToChat(
 		chat: ChatWithMessages,
@@ -211,19 +234,19 @@ export const useChatsStore = create<ChatStore>()((set, get) => ({
 	 * and their messages and sets them in the store
 	 */
 	async getChatsFromDb(signal) {
+		const { chats } = get();
+
 		set({ isLoading: true });
 
 		// Chats are appended oldest-last, so the last loaded chat's
 		// id is the cursor for the next (older) page.
-		const { chats } = get();
 		const cursor = chats.length > 0 ? chats[chats.length - 1].id : null;
 
 		// Clear any existing fetch error when starting a new fetch attempt
 		useErrorStore.getState().clearUIError("chats-fetch");
 
+		const epochAtStart = deletionEpoch;
 		const chatsFromDb = await getChatsFromDb(cursor, signal);
-
-		set({ hasMoreChats: chatsFromDb.length === CHATS_PAGE_SIZE });
 
 		const promises = chatsFromDb.map(async (chat) => {
 			const messages = await getMessagesFromDb(chat.id, signal);
@@ -232,7 +255,12 @@ export const useChatsStore = create<ChatStore>()((set, get) => ({
 
 		const chatsWithMessages = await Promise.all(promises);
 
-		get().syncChats(chatsWithMessages);
+		if (deletionEpoch === epochAtStart) {
+			set({ hasMoreChats: chatsFromDb.length === CHATS_PAGE_SIZE });
+			get().syncChats(chatsWithMessages);
+		} else {
+			void get().getNextChatsPage();
+		}
 
 		if (get().isFirstLoad) {
 			set({ isFirstLoad: false });
@@ -327,14 +355,56 @@ export const useChatsStore = create<ChatStore>()((set, get) => ({
 	},
 
 	/**
-	 * Deletes the chat with the given id
+	 * Deletes the chats with the given ids. A batch can partly fail, so only
+	 * the confirmed deletions are removed from the list.
 	 */
-	async deleteChat(chatId) {
-		const updatedChats = get().chats.filter((chat) => chat.id !== chatId);
+	async deleteChats(chatIds) {
+		const { deletedChatIds, error } = await deleteChatsFromDb(chatIds);
 
-		set({ chats: updatedChats });
+		if (deletedChatIds.length > 0) {
+			deletionEpoch++;
+			deletedChatIds.forEach((id) => deletedChatIdSet.add(id));
 
-		await deleteChatFromDb(chatId);
+			set({
+				chats: get().chats.filter((chat) => !deletedChatIds.includes(chat.id)),
+			});
+
+			const { currentChatId, setCurrentChatId } =
+				useCurrentChatIdStore.getState();
+			if (currentChatId !== null && deletedChatIds.includes(currentChatId)) {
+				setCurrentChatId(null);
+			}
+
+			if (get().chats.length === 0 && get().hasMoreChats) {
+				void get().getNextChatsPage();
+			}
+		}
+
+		if (error) {
+			throw error;
+		}
+	},
+
+	/**
+	 * Deletes every chat owned by the current user in a single atomic request.
+	 */
+	async deleteAllChats() {
+		const userId = useAuthStore.getState().session?.user.id;
+
+		if (!userId) {
+			throw new Error("User not authenticated");
+		}
+
+		const { error } = await deleteAllChatsFromDb(userId);
+
+		if (error) {
+			throw error;
+		}
+
+		deletionEpoch++;
+		allChatsDeletedAtEpoch = deletionEpoch;
+		useCurrentChatIdStore.getState().setCurrentChatId(null);
+		set({ chats: [], hasMoreChats: false });
 	},
 
 	/**

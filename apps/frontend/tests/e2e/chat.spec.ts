@@ -116,6 +116,58 @@ test.describe("Chat", () => {
 	);
 
 	testWithMockedLlm(
+		"Error before any answer text shows error banner",
+		async ({ page }) => {
+			await page.goto("/");
+
+			await mockLlmCompletion(page, {
+				events: [
+					{ type: "reasoning-delta", id: "1", delta: "Ich sollte suchen." },
+					{ type: "error", errorText: "An error occurred." },
+				],
+			});
+
+			const chatInput = page.getByPlaceholder("Stellen Sie eine Frage");
+			await chatInput.fill("hallo");
+			await sendAndWaitForLLMResponse(page);
+
+			const errorBanner = page.getByText(
+				"Ihre Anfrage konnte gerade nicht bearbeitet werden.",
+			);
+			await expect(errorBanner).toBeVisible();
+
+			const answer = page.getByTestId("assistant-message-markdown-container");
+			await expect(answer).toHaveCount(0);
+		},
+	);
+
+	testWithMockedLlm(
+		"Error after partial answer keeps text and shows error banner",
+		async ({ page }) => {
+			await page.goto("/");
+
+			await mockLlmCompletion(page, {
+				events: [
+					{ type: "text-delta", id: "1", delta: "Teilantwort" },
+					{ type: "error", errorText: "An error occurred." },
+				],
+			});
+
+			const chatInput = page.getByPlaceholder("Stellen Sie eine Frage");
+			await chatInput.fill("hallo");
+			await sendAndWaitForLLMResponse(page);
+
+			const errorBanner = page.getByText(
+				"Ihre Anfrage konnte gerade nicht bearbeitet werden.",
+			);
+			await expect(errorBanner).toBeVisible();
+
+			const answer = page.getByTestId("assistant-message-markdown-container");
+			await expect(answer).toHaveText("Teilantwort");
+		},
+	);
+
+	testWithMockedLlm(
 		"Copy text with markdown formatting as rich text and plain text",
 		async ({ page, browserName }) => {
 			await page.goto("/");
@@ -764,18 +816,22 @@ test.describe("Chat", () => {
 			const groupByDropdown = page.getByRole("button", {
 				name: "Dropdown-Menü zum Gruppieren von Chats",
 			});
+			const groupByMenuItem = page.getByRole("menuitem", {
+				name: "Gruppieren nach",
+			});
+			const noneOption = page.getByRole("menuitemradio", { name: "Keine" });
+			const dateOption = page.getByRole("menuitemradio", { name: "Datum" });
+
 			await groupByDropdown.click();
+			await groupByMenuItem.click();
 
 			// "Keine" is default — it should have aria-checked="true"
-			const noneOption = page.getByRole("menuitemradio", { name: "Keine" });
 			await expect(noneOption).toHaveAttribute("aria-checked", "true");
 
-			const dateOption = page.getByRole("menuitemradio", { name: "Datum" });
 			await dateOption.click();
 
 			// Dropdown closes after selection
-			const openDropdownLabel = page.getByText("Gruppieren nach..");
-			await expect(openDropdownLabel).not.toBeVisible();
+			await expect(noneOption).not.toBeVisible();
 
 			// At least one date group label should be visible (e.g. "Heute")
 			await expect(dateGroupHeader).toBeVisible();
@@ -788,6 +844,7 @@ test.describe("Chat", () => {
 
 			// Switch back to none
 			await groupByDropdown.click();
+			await groupByMenuItem.click();
 
 			// The "Datum" option should now be selected
 			await expect(dateOption).toHaveAttribute("aria-checked", "true");

@@ -21,7 +21,7 @@ import {
 	useFileUploadsStore,
 } from "../../store/use-file-uploads-store.ts";
 
-const MIN_WIDTH = 350;
+const MIN_WIDTH = 390;
 const MAX_WIDTH = 700;
 const DEFAULT_WIDTH = 400;
 const COLLAPSED_WIDTH = 64;
@@ -172,7 +172,7 @@ export function DesktopDocuments({ hasUserItems }: { hasUserItems: boolean }) {
 						)}
 
 						{(currentFolder === null || isUserFolder(currentFolder)) && (
-							<div className="hidden md:flex gap-4 items-center mt-4 mb-2">
+							<div className="hidden md:flex gap-2 items-center mt-4 mb-2">
 								<CreateFolderButton />
 								<MultiSelectForActionButton />
 							</div>
@@ -180,9 +180,6 @@ export function DesktopDocuments({ hasUserItems }: { hasUserItems: boolean }) {
 
 						{hasUserItems && <DocumentDragPreview />}
 						<DocumentsList />
-
-						{/* Full-width border */}
-						<span className="block mt-8 w-[calc(100%+48px)] ml-[-24px] h-[2px] dunkelblau-40" />
 
 						{!hasUserItems && errorMessage && !isLoading && (
 							<div className="flex flex-col gap-3 text-sm leading-5 font-normal text-center items-center justify-center h-full w-40 mx-auto">

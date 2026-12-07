@@ -768,10 +768,14 @@ export const Content = {
 	"chatHistory.collapseToggle.expandChats": "Chats aufklappen",
 	"chatHistory.groupBy.dropdown.ariaLabel":
 		"Dropdown-Menü zum Gruppieren von Chats",
+	"chatHistory.groupBy.dropdown.menuAriaLabel": "Chatverlauf-Optionen",
 	"chatHistory.groupBy.dropdown.tooltip": "Gruppierung ändern",
-	"chatHistory.groupBy.dropdown.label": "Gruppieren nach..",
+	"chatHistory.groupBy.dropdown.label": "Gruppieren nach",
 	"chatHistory.groupBy.options.none": "Keine",
 	"chatHistory.groupBy.options.date": "Datum",
+	"chatHistory.groupBy.submenu.back": "Zurück",
+	"chatHistory.deleteAll.label": "Alle löschen",
+	"chatHistory.emptyState.title": "Noch keine Chats erstellt",
 
 	/* -------------------- Buttons -------------------- */
 	//documentsToggleButton
@@ -809,6 +813,11 @@ export const Content = {
 	"historyEntryDropdown.delete": "Löschen",
 	"historyEntryDropdown.delete.imgAlt": "Mülleimer-Icon",
 	"historyEntryDropdown.renameInput.ariaLabel": "Chat umbenennen",
+	"historyEntryDropdown.selection.menuIcon.ariaLabel":
+		"Optionen für {count} ausgewählte Chats",
+	"historyEntryDropdown.selection.delete": "{count} Chats löschen",
+	"historyEntry.selected.ariaDescription": "Ausgewählt",
+	"chatHistory.selection.status": "{count} Chats ausgewählt",
 	//profileButton
 	"profile.button.tooltipLabel": "Profil",
 	"profile.button.ariaLabel": "Profil öffnen",
@@ -835,7 +844,6 @@ export const Content = {
 	"greyXIcon.imgAlt": "Ein graues X-Icon",
 	"loadingSpinnerIcon.imgAlt": "Ein sich drehendes Spinner-Icon",
 	"previewIcon.imgAlt": "Preview-Icon",
-	"yellowExclamationMarkIcon.imgAlt": "Ein gelbes Ausrufezeichen-Icon",
 	"redErrorIcon.imgAlt": "Ein Error Icon mit weißem ! in rotem Kreis",
 	"clockIcon.imgAlt": "Ein Uhr-Icon",
 	"downloadIcon.imgAlt": "Herunterladen-Icon",
@@ -889,6 +897,7 @@ export const Content = {
 	"fileUpload.upload": "Hochladen",
 	"fileUpload.cancel": "Abbrechen",
 	"fileUpload.clearUploads.ariaLabel": "Hochladen-Status schließen",
+	"fileUpload.list.ariaLabel": "Hochladen-Status",
 	"chat.dropZone.label": "Dateien ablegen, um sie zum Chat hinzuzufügen.",
 	//fileUploadButtonStatus
 	"fileUploadButtonStatus.uploading": "Hochladen läuft",
@@ -963,12 +972,24 @@ export const Content = {
 		"Der Dateityp kann nicht geändert werden. Bitte geben Sie den Namen ohne Dateiendung ein.",
 	"renameDocumentDialog.error.failed":
 		"Das Dokument konnte nicht umbenannt werden. Bitte versuchen Sie es erneut.",
-	//DeleteHistoryEntryDialog
-	"deleteHistoryEntryDialog.title": "Chat löschen?",
-	"deleteHistoryEntryDialog.confirmation.p1": "Möchten Sie",
-	"deleteHistoryEntryDialog.confirmation.p2": "wirklich löschen?",
-	"deleteHistoryEntryDialog.delete": "Löschen",
-	"deleteHistoryEntryDialog.cancel": "Abbrechen",
+	//DeleteHistoryEntriesDialog
+	"deleteHistoryEntriesDialog.title.single": "Chat löschen?",
+	"deleteHistoryEntriesDialog.title.selected": "{count} Chats löschen?",
+	"deleteHistoryEntriesDialog.title.all": "Alle Chats löschen?",
+	"deleteHistoryEntriesDialog.confirmation.single.p1": "Möchten Sie",
+	"deleteHistoryEntriesDialog.confirmation.single.p2": "wirklich löschen?",
+	"deleteHistoryEntriesDialog.confirmation.selected":
+		"Möchten Sie wirklich {count} Chats löschen? Dieser Schritt kann nicht rückgängig gemacht werden.",
+	"deleteHistoryEntriesDialog.confirmation.all":
+		"Möchten Sie wirklich alle Chats löschen? Dieser Schritt kann nicht rückgängig gemacht werden.",
+	"deleteHistoryEntriesDialog.delete": "Löschen",
+	"deleteHistoryEntriesDialog.deleting": "Wird gelöscht",
+	"deleteHistoryEntriesDialog.cancel": "Abbrechen",
+	"deleteHistoryEntriesDialog.error.single":
+		"Der Chat konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+	"deleteHistoryEntriesDialog.error.multiple":
+		"Die Chats konnten nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+
 	//ChatSearchDialog
 	"chatSearchDialog.placeholder": "Chats durchsuchen...",
 	"chatSearchDialog.lastChats": "Letzte Chats",
@@ -1132,6 +1153,10 @@ export const Content = {
 	"chat.copyToClipboardButton.ariaLabel": "In Zwischenablage kopieren",
 	"chat.userMessage.showMore": "Mehr anzeigen",
 	"chat.userMessage.showLess": "Weniger anzeigen",
+	"chat.codeBlockCopyButton.ariaLabel": "Code kopieren",
+	"chat.codeBlockCopyButton.ariaLabel.copied": "Code in Zwischenablage kopiert",
+	"chat.codeBlockCopyButton.tooltip.copied": "In Zwischenablage kopiert",
+	"chat.codeBlockCopyButton.error": "Kopieren fehlgeschlagen",
 	"chat.disclaimer.p1": "BärGPT kann",
 	"chat.disclaimer.p2": "Fehler",
 	"chat.disclaimer.p2.link":
