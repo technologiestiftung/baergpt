@@ -35,7 +35,7 @@
 		"lucide-react": "0.577.0",
 		"react": "19.2.8",
 		"react-dom": "19.2.8",
-		"react-router": "8.3.0",
+		"react-router": "8.5.1",
 		"recharts": "3.10.1",
 		"slugify": "1.6.9",
 		"tailwind-merge": "3.6.0",
