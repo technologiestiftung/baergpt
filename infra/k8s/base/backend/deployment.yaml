@@ -88,7 +88,7 @@ spec:
               port: http
             periodSeconds: 15
             timeoutSeconds: 10
-            failureThreshold: 3
+            failureThreshold: 10 # 145s: chunking a large upload blocks the event loop
           lifecycle:
             preStop:
               # Gives Envoy time to stop routing to the pod before it gets SIGTERM.
