@@ -39,7 +39,7 @@ app.use(
 	}),
 );
 
-// Unauthenticated liveness probe for Docker/CF health checks
+// Unauthenticated liveness probe for Docker/Kubernetes health checks
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 app.use("*", sentryTracing);

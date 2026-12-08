@@ -34,6 +34,5 @@ COPY --from=builder /app ./
 USER hono
 WORKDIR /app/apps/backend
 # for documentation only, does not publish the port. Locally use `-p 3000:3000`.
-# CF ignores this and injects its own PORT.
 EXPOSE 3000
 CMD ["node", "dist/src/index.js"]

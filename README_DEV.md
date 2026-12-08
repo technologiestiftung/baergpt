@@ -275,7 +275,7 @@ cd apps/maintenance-mode && npm run dev
 
 **Backend in a container (Docker Compose):**
 
-Runs the built backend image (the exact artifact deployed to SKE) to **validate the container** locally. Not for daily coding (use `turbo dev` for hot reload).
+Builds the backend image locally from your working tree to **validate the container**. CI builds the deployed image separately (`backend-image-build-and-push.yml`, `linux/amd64`) from the same `apps/backend/Dockerfile`, so the two images can differ, for example when your machine is arm64. Not for daily coding (use `turbo dev` for hot reload).
 
 Requires Supabase running first — `supabase start` from `apps/backend`. Then, **from the repo root**:
 
