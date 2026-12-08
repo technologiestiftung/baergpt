@@ -275,7 +275,7 @@ cd apps/maintenance-mode && npm run dev
 
 **Backend in a container (Docker Compose):**
 
-Runs the built backend image (the exact artifact deployed to Cloud Foundry) to **validate the container** locally. Not for daily coding (use `turbo dev` for hot reload).
+Runs the built backend image (the exact artifact deployed to SKE) to **validate the container** locally. Not for daily coding (use `turbo dev` for hot reload).
 
 Requires Supabase running first — `supabase start` from `apps/backend`. Then, **from the repo root**:
 
