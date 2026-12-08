@@ -22,7 +22,7 @@ main() {
   sync_app backend "$work_dir/backend.env"
 }
 
-# The backend gets every variable except the Cloud Foundry sizing keys in the same note.
+# The backend gets every variable in the note.
 # The note is read again on every deploy, so a variable removed from it disappears from the
 # Secret too.
 backend_env_from_note() {
@@ -37,10 +37,6 @@ backend_env_from_note() {
     key=${line%%=*}   # before the first "="
     value=${line#*=}  # after the first "="
     hide_in_github_logs "$value"
-
-    case "$key" in
-      CF_* | GOTENBERG_MEMORY) continue ;;
-    esac
     echo "$key=$value" >> "$backend_env"
   done < "$note"
 }
