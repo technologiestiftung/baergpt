@@ -142,7 +142,7 @@ You'll need accounts and API keys for:
 #### Required for Backend
 
 - **Mistral AI**: API key from https://console.mistral.ai/
-- **Gotenberg**: runs locally in Docker, no account needed. Set `GOTENBERG_URL=http://localhost:3001` (see [Development](#-development))
+- **Gotenberg**: runs locally in Docker, no account needed. Set `GOTENBERG_URL=http://localhost:3010` (see [Development](#-development))
 - **Sentry**: DSN from https://sentry.io/ (for error monitoring)
 - **Redis**: Connection string (for the API rate limiting queue)
 
@@ -243,7 +243,7 @@ No environment configuration needed. This is a static page displayed during main
 ## 💻 Development
 
 The backend's `npm run dev` (also via `turbo dev`) first starts Gotenberg in Docker on
-`http://localhost:3001` (`compose.yml`), so Docker must be running. Stop it with
+`http://localhost:3010` (`compose.yml`) and waits until it is healthy, so Docker must be running. Stop it with
 `docker compose stop gotenberg`.
 
 **Using Turborepo (recommended):**
