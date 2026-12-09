@@ -11,7 +11,8 @@
     "lint:write": "turbo run lint:write",
     "prettier:check": "prettier --check \"**/*.{ts,tsx,md,sql}\"",
     "prettier:write": "prettier --write \"**/*.{ts,tsx,md,sql}\"",
-    "dev": "turbo run dev"
+    "dev": "turbo run dev",
+    "release": "op run --env-file .op.env.release -- node scripts/release.ts"
   },
   "repository": {
     "type": "git",

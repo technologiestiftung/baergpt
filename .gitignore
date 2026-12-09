@@ -284,3 +284,6 @@ cython_debug/
 .op.env
 .op.env.*
 !.op.env.*.example
+
+# release script progress
+.release-state.json
