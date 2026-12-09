@@ -11,7 +11,8 @@ services:
   nginx:
     container_name: supabase-nginx
     image: nginx:1.30.8-alpine
-    restart: unless-stopped
+    # Not unless-stopped: the certbot hooks stop the container by hand, and a reboot in between must still bring it back.
+    restart: always
     # nginx must see the real client address (Tor/VPN block, GoTrue rate limit) and reaches the API gateway on 127.0.0.1.
     network_mode: host
     volumes:
