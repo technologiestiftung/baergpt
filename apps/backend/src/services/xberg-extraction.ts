@@ -24,6 +24,7 @@ const BASE_CONFIG: ExtractionConfig = {
 	escapeMarkdown: false,
 	useCache: false,
 	disableOcr: true,
+	contentFilter: { includeHiddenText: false, includeComments: false },
 	securityLimits: {
 		maxArchiveSize: 100 * BYTES_PER_MB,
 		maxCompressionRatio: 100,
@@ -83,38 +84,6 @@ async function extractWithXberg({
 		throw new Error("failed.format", { cause: "xberg returned no document" });
 	}
 	return document;
-}
-
-/**
- * Word comments are reviewers' remarks, not document content. xberg puts a
- * marker "[cmt:0]" into the text and a definition block at the end:
- *
- *   [^cmt0]:
- *       KOMMENTAR: Zahl bitte prüfen
- *
- * Footnotes ("[^1]") use the same format and stay.
- */
-export function removeWordComments(content: string): string {
-	const keptLines: string[] = [];
-	let isInCommentDefinition = false;
-
-	for (const line of content.split("\n")) {
-		if (/^\[\^cmt\d+\]:/.test(line)) {
-			isInCommentDefinition = true;
-			continue;
-		}
-		const isDefinitionContinuation = line.startsWith("    ") || line === "";
-		if (isInCommentDefinition && isDefinitionContinuation) {
-			continue;
-		}
-		isInCommentDefinition = false;
-		keptLines.push(line.replace(/\[cmt:\d+\]/g, ""));
-	}
-
-	return keptLines
-		.join("\n")
-		.replace(/\n{3,}/g, "\n\n")
-		.trim();
 }
 
 const FOOTNOTE_DEFINITION_START = /^\[\^([^\]]+)\]:\s*(.*)$/;
@@ -230,7 +199,7 @@ export async function extractWordWithXberg(
 	const nodes = document.document?.nodes ?? [];
 
 	return {
-		content: inlineFootnotes(removeWordComments(document.content ?? "")),
+		content: inlineFootnotes(document.content ?? ""),
 		headerText: readLayerText(nodes, ContentLayer.Header),
 		footerText: readLayerText(nodes, ContentLayer.Footer),
 	};
