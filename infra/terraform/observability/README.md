@@ -20,6 +20,7 @@ live pipeline. Slack isn't supported by STACKIT's Alertmanager.
 | `alerts_metrics.tf`       | host down / disk / memory / CPU on both VMs (PromQL); `production` workspace only             |
 | `alerts_logs.tf`          | Kong 5xx ratio (LogQL)                                                                        |
 | `alerts_anon_egress.tf`   | Tor/Mullvad blocklist stale / blocked share too high (LogQL)                                  |
+| `alerts_login_mail.tf`    | login codes not sent: GoTrue timeouts and failed mail sends (LogQL); `production` only        |
 | `alerts_ske.tf`           | SKE cluster health, certificate expiry, Envoy 5xx, rejected pods; `production` workspace only |
 | `alerts_security.tf`      | attack signatures and scripts past auth on Kong, Render (`render_backend_resource`) and Envoy |
 | `set-email-receiver.sh`   | one-time API call to set the email receiver + route                                           |
@@ -122,6 +123,10 @@ environment in Grafana → Explore before relying on it.
   no such line in the last 3h, `AnonEgressBlocklistStale` fires on apply.
 - `{service_name="supabase-<env>-anon-egress"} |~ "\" 403 "` — one line per blocked request.
   Send one request via Tor (`torsocks curl https://<supabase-host>/`) to see it arrive.
+- ``{service_name="supabase-production-auth", level="error"} != `not in the list of allowed` | json | path="/otp" | status >= 500``
+  on Loki — the lines `LoginMailFailing` counts: failed login-code requests, without the
+  addresses the allowlist refused. Graph `sum(count_over_time(<that query> [15m]))` over the
+  retention period and keep `login_mail_failures_max_15m` above a day without a mail outage.
 
 Prove delivery once per instance: add a throwaway `expression = "vector(1)"`, `for = "0s"`
 rule, apply, confirm the mail lands, delete, re-apply.
