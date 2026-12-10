@@ -12,7 +12,8 @@
     "prettier:check": "prettier --check \"**/*.{ts,tsx,md,sql}\"",
     "prettier:write": "prettier --write \"**/*.{ts,tsx,md,sql}\"",
     "dev": "turbo run dev",
-    "release": "op run --env-file .op.env.release -- node scripts/release.ts"
+    "release": "npm run start -w infra/release",
+    "release:dry-run": "npm run start:dry-run -w infra/release"
   },
   "repository": {
     "type": "git",
@@ -27,7 +28,8 @@
   "homepage": "https://github.com/technologiestiftung/baergpt#readme",
   "workspaces": [
     "apps/*",
-    "libs/*"
+    "libs/*",
+    "infra/release"
   ],
   "overrides": {
     "esbuild": "0.28.1",

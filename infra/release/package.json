@@ -1,0 +1,21 @@
+{
+	"name": "baergpt-release",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"description": "Release script: staging -> main, with backup and maintenance mode",
+	"scripts": {
+		"start": "op run --env-file .op.env.release -- node index.ts",
+		"start:dry-run": "op run --env-file .op.env.release -- node index.ts --dry-run",
+		"check-types": "tsc --noEmit",
+		"lint:check": "ESLINT_USE_FLAT_CONFIG=true eslint \"**/*.ts\"",
+		"lint:write": "ESLINT_USE_FLAT_CONFIG=true eslint \"**/*.ts\" --fix",
+		"prettier:check": "prettier --check .",
+		"prettier:write": "prettier --write ."
+	},
+	"devDependencies": {
+		"@repo/typescript-config": "file:../../libs/typescript-config",
+		"@types/node": "22.14.0",
+		"typescript": "5.8.3"
+	}
+}
