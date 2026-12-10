@@ -5,7 +5,7 @@ import { captureError } from "../monitoring/capture-error";
 import { serviceRoleDbClient } from "../supabase";
 import { adminAuth } from "../middleware/admin-auth";
 import { RegistrationPendingError } from "../types/common";
-import { validateJsonBody } from "../validate-json-body";
+import { parseJsonRequest } from "../parse-json-request";
 import matomo from "./matomo";
 
 const BLANK_NAME_MESSAGE = "firstName and lastName must not be empty";
@@ -37,7 +37,7 @@ admin.put("/users/:userId/profile", async (c) => {
 			return c.json({ error: "User ID is required" }, 400);
 		}
 
-		const parsedBody = await validateJsonBody(c, profileBodySchema);
+		const parsedBody = await parseJsonRequest(c, profileBodySchema);
 		if (parsedBody.response) {
 			return parsedBody.response;
 		}
@@ -97,7 +97,7 @@ admin.put("/users/:userId/admin", async (c) => {
 		if (!userId) {
 			return c.json({ error: "User ID is required" }, 400);
 		}
-		const parsedBody = await validateJsonBody(c, adminStatusBodySchema);
+		const parsedBody = await parseJsonRequest(c, adminStatusBodySchema);
 		if (parsedBody.response) {
 			return parsedBody.response;
 		}

@@ -1,16 +1,16 @@
 import type { Context } from "hono";
 import type { z } from "zod";
 
-type ValidateJsonBodyResult<T> =
+type ParseJsonRequestResult<T> =
 	{ data: T; response: null } | { data: null; response: Response };
 
 const INVALID_JSON_MESSAGE = "Invalid JSON in request body";
 const FALLBACK_ISSUE_MESSAGE = "Invalid request body";
 
-export async function validateJsonBody<Schema extends z.ZodType>(
+export async function parseJsonRequest<Schema extends z.ZodType>(
 	c: Context,
 	schema: Schema,
-): Promise<ValidateJsonBodyResult<z.output<Schema>>> {
+): Promise<ParseJsonRequestResult<z.output<Schema>>> {
 	let body: unknown;
 	try {
 		body = await c.req.json();

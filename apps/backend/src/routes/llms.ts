@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { config } from "../config";
 import type { ActiveTools } from "../types/common";
-import { validateJsonBody } from "../validate-json-body";
+import { parseJsonRequest } from "../parse-json-request";
 import { chatMessageBodySchema } from "../schemas/chat-message-body-schema";
 
 const VALID_ACTIVE_TOOLS = new Set<ActiveTools>([
@@ -61,7 +61,7 @@ llms.post("/just-chatting", async (c: Context) => {
 	const userScopedDbService = new UserScopedDbService(userClient);
 	const generationService = new GenerationService(userScopedDbService);
 	try {
-		const parsedBody = await validateJsonBody(c, chatMessageBodySchema);
+		const parsedBody = await parseJsonRequest(c, chatMessageBodySchema);
 		if (parsedBody.response) {
 			return parsedBody.response;
 		}
