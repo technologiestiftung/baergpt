@@ -27,4 +27,6 @@ jobs:
     with:
       runner-label: claude-baergpt
       base-branch: staging
+      # Not renovate[bot]: its PR bodies quote upstream release notes.
+      trusted-bots: "coderabbitai[bot],vercel[bot]"
       allowed-tools: "Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(git:*),Bash(gh:*),Bash(supabase:*),Bash(docker:*),Bash(ls:*),Bash(cat:*),Bash(grep:*),Bash(find:*),Edit,Write,Read,Glob,Grep"
