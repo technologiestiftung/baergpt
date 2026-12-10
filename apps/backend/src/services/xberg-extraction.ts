@@ -7,7 +7,6 @@ import {
 	type ExtractionConfig,
 } from "@xberg-io/xberg";
 import type { ParsedPage } from "../types/common";
-import { captureError } from "../monitoring/capture-error";
 import { countTokens } from "./token-utils";
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -85,6 +84,13 @@ async function extractWithXberg({
 		throw new Error("failed.format", { cause: "xberg returned no document" });
 	}
 	return document;
+}
+
+/** A warning can mean incomplete text, which is stored anyway */
+function logWarnings({ processingWarnings = [] }: ExtractedDocument): void {
+	for (const { source, message } of processingWarnings) {
+		console.warn(`xberg warning (${source}): ${message}`);
+	}
 }
 
 const FOOTNOTE_DEFINITION_START = /^\[\^([^\]]+)\]:\s*(.*)$/;
@@ -184,6 +190,7 @@ export async function extractWordWithXberg(
 	fileName: string,
 ): Promise<WordExtraction> {
 	const document = await extractWithXberg({ fileBytes, fileName });
+	logWarnings(document);
 	// xberg only returns headers and footers when it also appends them to the
 	// text, hence a second extraction
 	const documentWithHeadersAndFooters = await extractWithXberg({
@@ -216,22 +223,15 @@ export async function extractSpreadsheetWithXberg(
 		extractPages: true,
 	});
 
-	const warnings = document.processingWarnings ?? [];
-	const cellLimitWarnings = warnings.filter(isCellLimitWarning);
+	const cellLimitWarnings = (document.processingWarnings ?? []).filter(
+		isCellLimitWarning,
+	);
 	if (cellLimitWarnings.length > 0) {
 		throw new Error("failed.tooComplex", {
 			cause: cellLimitWarnings.map(({ message }) => message).join("; "),
 		});
 	}
-	if (warnings.length > 0) {
-		captureError(
-			new Error(
-				`Spreadsheet extraction warnings: ${warnings
-					.map(({ source, message }) => `${source}: ${message}`)
-					.join("; ")}`,
-			),
-		);
-	}
+	logWarnings(document);
 
 	// CSV has no pages in xberg's result, so its whole content is one page
 	const xbergPages: { pageNumber: number; content?: string }[] =
