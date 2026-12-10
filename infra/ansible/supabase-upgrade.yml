@@ -118,9 +118,8 @@
 
     # Writes before verification would be lost on a rollback. The converge play (nginx role) reopens it.
     - name: Close public access until the upgraded stack is verified
-      ansible.builtin.service:
-        name: nginx
-        state: stopped
+      ansible.builtin.command:
+        cmd: docker stop supabase-nginx
 
     - name: Ensure utils dir exists
       ansible.builtin.file:

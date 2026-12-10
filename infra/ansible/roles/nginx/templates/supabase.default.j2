@@ -1,7 +1,7 @@
 # Tor exits and Mullvad ranges, maintained by anon-egress-blocklist.timer.
 geo $anon_egress {
     default 0;
-    include /etc/nginx/anon-egress-blocklist.conf;
+    include /etc/supabase-nginx/anon-egress/anon-egress-blocklist.conf;
 }
 
 # Envoy's Basic challenge uses the request URL as realm, so browsers re-prompt on every new path.
@@ -15,6 +15,9 @@ server {
     listen [::]:80 default_server;
     server_name {{ domain }};
 
+    # Standard format, read by infra/incident. The image's default ("main") adds a field.
+    access_log /var/log/nginx/access.log combined;
+
     return 301 https://$server_name$request_uri;
 }
 
@@ -26,7 +29,15 @@ server {
     ssl_certificate /etc/letsencrypt/live/{{ domain }}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/{{ domain }}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
+    # Post-quantum hybrid first, P-384 for clients without it. A client offering neither is refused:
+    # X25519 and P-256 are below what NSA's CNSA 1.0 suite allows for key exchange.
+    # "/" and not ":": with ":" a client's P-384 key share would outrank the hybrid it also supports.
+    ssl_ecdh_curve X25519MLKEM768/secp384r1;
+    ssl_prefer_server_ciphers on;
+    # Applies to TLS 1.2 only. No RSA key exchange, which a client lacking both curves would fall back to, and no CBC.
+    ssl_ciphers ECDHE+AESGCM:ECDHE+CHACHA20;
     client_max_body_size 50M;
+    access_log /var/log/nginx/access.log combined;
 
     add_header Content-Security-Policy "frame-ancestors 'none'" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
@@ -77,7 +88,7 @@ server {
 
     # Written by email-template-sync. CI compares it with the repository to confirm a template change is live.
     location = /email-templates.json {
-        alias {{ supabase_dir }}/volumes/email-templates/email-templates.json;
+        alias /srv/email-templates/email-templates.json;
         default_type application/json;
         # The sync user owns this folder; a symlink planted there must not expose other files.
         disable_symlinks on;

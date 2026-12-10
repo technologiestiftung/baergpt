@@ -27,7 +27,9 @@ MULLVAD_RELAYS_URL = "https://api.mullvad.net/www/relays/all/"
 RIPE_SEARCH_URL = "https://rest.db.ripe.net/search.json"
 MULLVAD_ORG_NAME = "Mullvad VPN AB"
 
-OUTPUT = Path("/etc/nginx/anon-egress-blocklist.conf")
+NGINX_CONTAINER = "supabase-nginx"
+# Mounted into the container at the same path.
+OUTPUT = Path("/etc/supabase-nginx/anon-egress/anon-egress-blocklist.conf")
 # Tailed by the OTel collector; the staleness alert fires when no "ok" line lands here.
 STATUS_LOG = Path("/var/log/anon-egress-blocklist.log")
 
@@ -244,18 +246,18 @@ def install(live, text, validate, reload):
             else:
                 write_atomic(live, previous)
     if not valid:
-        raise RefreshError("nginx -t rejected the new blocklist; previous file restored")
+        raise RefreshError("nginx -t did not pass (list rejected, or nginx container not running); previous file restored")
 
     reload()
     return True
 
 
 def nginx_test():
-    return subprocess.run(["nginx", "-t"], capture_output=True).returncode == 0
+    return subprocess.run(["docker", "exec", NGINX_CONTAINER, "nginx", "-t"], capture_output=True).returncode == 0
 
 
 def nginx_reload():
-    subprocess.run(["systemctl", "reload", "nginx"], check=True)
+    subprocess.run(["docker", "exec", NGINX_CONTAINER, "nginx", "-s", "reload"], check=True)
 
 
 # ---------------------------------------------------------------------------

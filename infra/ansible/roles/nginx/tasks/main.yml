@@ -4,10 +4,21 @@
     dest: /usr/local/sbin/anon-egress-blocklist
     mode: "0755"
 
+- name: Ensure Nginx config dirs exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/supabase-nginx/conf.d
+    - /etc/supabase-nginx/anon-egress
+  # Created in check mode too: without them the tasks that write into them fail instead of showing their diff.
+  check_mode: false
+
 # Seed only; the refresh service overwrites it. Without a file the include fails nginx -t.
 - name: Seed empty anon-egress blocklist
   ansible.builtin.copy:
-    dest: /etc/nginx/anon-egress-blocklist.conf
+    dest: /etc/supabase-nginx/anon-egress/anon-egress-blocklist.conf
     content: "# Empty until the first anon-egress-blocklist run.\n"
     mode: "0644"
     force: false
@@ -28,24 +39,55 @@
     dest: /etc/logrotate.d/anon-egress-blocklist
     mode: "0644"
 
+# Replaces the rule of Ubuntu's nginx package, which signals the host service and not the container.
+- name: Install Nginx log rotation
+  ansible.builtin.copy:
+    src: nginx.logrotate
+    dest: /etc/logrotate.d/nginx
+    mode: "0644"
+
 - name: Render Nginx default site
   ansible.builtin.template:
     src: supabase.default.j2
-    dest: /etc/nginx/sites-available/default
+    dest: /etc/supabase-nginx/conf.d/default.conf
     mode: "0644"
   notify: Restart Nginx
 
-- name: Test Nginx configuration
-  ansible.builtin.command: nginx -t
-  register: nginx_test
-  changed_when: false
-  failed_when: nginx_test.rc != 0
+- name: Upload Nginx compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../supabase/docker-compose.nginx.yml"
+    dest: "{{ supabase_dir }}/docker-compose.nginx.yml"
+    mode: "0644"
 
-- name: Ensure Nginx is enabled and running
-  ansible.builtin.service:
+# Also fetches a rebuild published under the same tag, which `up` alone never downloads.
+- name: Pull the Nginx image
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.nginx.yml pull
+    chdir: "{{ supabase_dir }}"
+
+# In a second container: it works before the first start and tests a new image before it replaces the running one.
+- name: Test Nginx configuration
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.nginx.yml run --rm nginx nginx -t
+    chdir: "{{ supabase_dir }}"
+  changed_when: false
+
+# The container binds ports 80 and 443 on the host network.
+- name: Stop the Nginx of the Ubuntu package
+  ansible.builtin.systemd:
     name: nginx
-    state: started
-    enabled: true
+    state: stopped
+    enabled: false
+
+- name: Keep the Nginx of the Ubuntu package from being started by mistake
+  ansible.builtin.systemd:
+    name: nginx
+    masked: true
+
+- name: Start Nginx
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.nginx.yml up -d
+    chdir: "{{ supabase_dir }}"
 
 - name: Enable anon-egress blocklist timer
   ansible.builtin.systemd:

@@ -1,0 +1,24 @@
+# Public entry point of the Supabase VM (TLS, Tor/VPN block, proxy to the API gateway).
+# Runs from the nginx image and not from Ubuntu's package: the X25519MLKEM768 key exchange
+# needs OpenSSL 3.5, and Ubuntu 24.04 ships 3.0.
+#
+# Its own Compose project, so starting, stopping or pruning the Supabase stack leaves it alone:
+#   docker compose -f docker-compose.nginx.yml up -d
+
+name: supabase-nginx
+
+services:
+  nginx:
+    container_name: supabase-nginx
+    image: nginx:1.30.8-alpine
+    # Not unless-stopped: the certbot hooks stop the container by hand, and a reboot in between must still bring it back.
+    restart: always
+    # nginx must see the real client address (Tor/VPN block, GoTrue rate limit) and reaches the API gateway on 127.0.0.1.
+    network_mode: host
+    volumes:
+      # Directories, not single files: their files are replaced by rename, which a file mount does not follow.
+      - /etc/supabase-nginx/conf.d:/etc/nginx/conf.d:ro
+      - /etc/supabase-nginx/anon-egress:/etc/supabase-nginx/anon-egress:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./volumes/email-templates:/srv/email-templates:ro
+      - /var/log/nginx:/var/log/nginx
