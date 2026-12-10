@@ -13,7 +13,7 @@ export const encryptedDocumentPath = resolve(
 );
 export const encryptedDocumentNumPages = 3;
 
-// Word file without tables, but with a footnote, a comment, a header and a footer
+// Word file with a footnote, a comment, a header with a table and a footer
 export const docxEdgeCasesPath = resolve(
 	process.cwd(),
 	"./src/integration/fixtures/docx-edge-cases.docx",

@@ -176,9 +176,14 @@ function readLayerText(
 ): string | null {
 	const lines = nodes
 		.filter(({ contentLayer }) => contentLayer === layer)
-		.flatMap(({ content }) =>
-			"text" in content ? content.text.split("\n") : [],
-		)
+		.flatMap(({ content }) => {
+			if (content.node_type === "table") {
+				return (content.grid.cells ?? []).map(
+					({ content: cellText }) => cellText,
+				);
+			}
+			return "text" in content ? content.text.split("\n") : [];
+		})
 		.map(toPlainFurnitureLine)
 		.filter((line) => line !== "");
 	const distinctLines = [...new Set(lines)];

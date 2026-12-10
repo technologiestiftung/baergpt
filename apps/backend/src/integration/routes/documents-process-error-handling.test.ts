@@ -489,7 +489,8 @@ describe("POST /documents/process – captureError is called for every error cas
 				{ headerText?: string | null; footerText?: string | null }[],
 			];
 			expect(actualEmbeddings[0]).toMatchObject({
-				headerText: "KOPFZEILE: Senatsverwaltung, Az. 123",
+				headerText:
+					"KOPFZEILE: Senatsverwaltung, Az. 123\nKOPFTABELLE: Referat II A\nTel. 030 123456",
 				footerText: "FUSSZEILE: Seite 1 von 1",
 			});
 		});
