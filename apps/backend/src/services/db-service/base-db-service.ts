@@ -5,8 +5,8 @@ import { StorageApiError, StorageUnknownError } from "@supabase/storage-js";
 
 import {
 	type Document,
-	type Embedding,
 	type ExtractionResult,
+	type StoredChunk,
 	type HybridSearchResult,
 	type KnowledgeBaseDocument,
 	DocumentNotFoundError,
@@ -178,7 +178,7 @@ export abstract class BaseContentDbService {
 			shortSummary: string;
 			tags: string[];
 		},
-		embeddings: Embedding[],
+		chunks: StoredChunk[],
 	): Promise<number> {
 		// 1. Insert Document
 		const insertDocument = () =>
@@ -240,7 +240,7 @@ export abstract class BaseContentDbService {
 			});
 
 			// 3. Insert Embeddings
-			await this.logEmbeddings(embeddings, { ...document, id: documentId });
+			await this.logEmbeddings(chunks, { ...document, id: documentId });
 
 			// 4. Update user document count
 			const userId = document.owned_by_user_id || document.uploaded_by_user_id;
@@ -280,20 +280,24 @@ export abstract class BaseContentDbService {
 	}
 
 	async logEmbeddings(
-		embeddings: Embedding[],
+		chunks: StoredChunk[],
 		document: Document,
 	): Promise<void> {
 		const { error } = await this.client.from("document_chunks").insert(
-			embeddings.map((e) => ({
-				owned_by_user_id: document.owned_by_user_id || null,
-				content: e.content,
-				chunk_mistral_embedding: JSON.stringify(e.embedding),
-				chunk_index: e.chunkIndex,
-				document_id: document.id,
-				folder_id: document.folder_id,
-				page: e.page,
-				access_group_id: document.access_group_id || null,
-			})),
+			chunks.map(
+				({ content, embedding, chunkIndex, page, headerText, footerText }) => ({
+					owned_by_user_id: document.owned_by_user_id || null,
+					content,
+					chunk_mistral_embedding: JSON.stringify(embedding),
+					chunk_index: chunkIndex,
+					document_id: document.id,
+					folder_id: document.folder_id,
+					page,
+					access_group_id: document.access_group_id || null,
+					header: headerText ?? null,
+					footer: footerText ?? null,
+				}),
+			),
 		);
 
 		if (error) {

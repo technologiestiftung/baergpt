@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import app from "../../index";
 
@@ -36,6 +38,11 @@ import {
 } from "../../services/document-extraction-service";
 import { ExtractionResult } from "../../types/common";
 import { config } from "../../config";
+import {
+	csvDecimalCommaPath,
+	forgedSizeWordPath,
+	docxEdgeCasesPath,
+} from "../fixtures/constants";
 
 const BASE_URL = "http://localhost/documents/process";
 
@@ -57,6 +64,9 @@ const VALID_EXCEL_BODY = VALID_METADATA;
 const VALID_CSV_BODY = VALID_METADATA;
 
 const DUMMY_BYTES = new Uint8Array([1, 2, 3]);
+
+const WORD_MIME_TYPE =
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 function pdfFile(): File {
 	return new File([DUMMY_BYTES], "some-document.pdf", {
@@ -159,7 +169,11 @@ describe("POST /documents/process – captureError is called for every error cas
 
 		extractWordDocumentSpy = vi
 			.spyOn(WordDocumentExtractionService.prototype, "extractWordDocument")
-			.mockResolvedValue("mock extracted text");
+			.mockResolvedValue({
+				content: "mock extracted text",
+				headerText: null,
+				footerText: null,
+			});
 
 		summarizeSpy = vi
 			.spyOn(GenerationService.prototype, "summarize")
@@ -424,6 +438,120 @@ describe("POST /documents/process – captureError is called for every error cas
 			expect(await getStatuses(actualResponse)).toContain("failed.generic");
 			expect(captureErrorMock).toHaveBeenCalledOnce();
 			expect(captureErrorMock).toHaveBeenCalledWith(givenError);
+		});
+	});
+
+	describe("extraction with xberg", () => {
+		function fixtureFile(path: string, type: string): File {
+			return new File([new Uint8Array(readFileSync(path))], basename(path), {
+				type,
+			});
+		}
+
+		beforeEach(() => {
+			extractDocumentSpy.mockRestore();
+			extractWordDocumentSpy.mockRestore();
+			vi.spyOn(
+				UserScopedDbService.prototype,
+				"findAvailableDocumentByChecksum",
+			).mockResolvedValue(null);
+			vi.spyOn(
+				UserScopedDbService.prototype,
+				"uploadFileToStorage",
+			).mockResolvedValue();
+			vi.spyOn(
+				UserScopedDbService.prototype,
+				"markDocumentProcessed",
+			).mockResolvedValue();
+		});
+
+		it("extracts a .docx without Word comments, keeps its footnote and puts header and footer on the first chunk", async () => {
+			const givenFile = fixtureFile(docxEdgeCasesPath, WORD_MIME_TYPE);
+
+			const actualResponse = await app.fetch(
+				createRequest(VALID_WORD_BODY, givenFile),
+			);
+
+			expect(await getStatuses(actualResponse)).toContain("successful");
+			const [[actualPages]] = batchEmbedSpy.mock.calls as [
+				[{ content: string }[]],
+			];
+			const [{ content: actualContent }] = actualPages;
+			expect(actualContent).toContain(
+				"Absatz mit Fußnote (Fußnote 1: FUSSNOTE: Quelle Amt für Statistik.)\n\nKommentierter Text.",
+			);
+			expect(actualContent).not.toContain("[^1]");
+			expect(actualContent).not.toContain("[cmt:");
+			expect(actualContent).not.toContain("KOMMENTAR");
+			const [, , actualEmbeddings] = logProcessedDocumentSpy.mock.calls[0] as [
+				unknown,
+				unknown,
+				{ headerText?: string | null; footerText?: string | null }[],
+			];
+			expect(actualEmbeddings[0]).toMatchObject({
+				headerText:
+					"KOPFZEILE: Senatsverwaltung, Az. 123\nKOPFTABELLE: Referat II A\nTel. 030 123456",
+				footerText: "FUSSZEILE: Seite 1 von 1",
+			});
+		});
+
+		it("keeps German decimal commas in a .csv", async () => {
+			const givenFile = fixtureFile(csvDecimalCommaPath, "text/csv");
+
+			const actualResponse = await app.fetch(
+				createRequest(VALID_CSV_BODY, givenFile),
+			);
+
+			expect(await getStatuses(actualResponse)).toContain("successful");
+			const [[actualPages]] = batchEmbedSpy.mock.calls as [
+				[{ content: string }[]],
+			];
+			expect(actualPages[0].content).toContain(
+				"| Bezirk 1 | 12,5 | 13,1 | 0,6 | 0,25 |",
+			);
+		});
+
+		it("emits failed.tooComplex for a .csv over the table-cell limit instead of storing it as plain text", async () => {
+			// 21,000 rows × 10 columns = 210,000 cells, over the 200,000-cell limit
+			const headerRow = "a;b;c;d;e;f;g;h;i;j";
+			const dataRows = Array.from({ length: 21_000 }, (_row, rowIndex) =>
+				Array.from({ length: 10 }, (_column, columnIndex) =>
+					String(rowIndex * 10 + columnIndex),
+				).join(";"),
+			);
+			const givenFile = new File(
+				[[headerRow, ...dataRows].join("\n")],
+				"large-table.csv",
+				{ type: "text/csv" },
+			);
+
+			const actualResponse = await app.fetch(
+				createRequest(VALID_CSV_BODY, givenFile),
+			);
+
+			expect(await getStatuses(actualResponse)).toContain("failed.tooComplex");
+			expect(batchEmbedSpy).not.toHaveBeenCalled();
+			expect(logProcessedDocumentSpy).not.toHaveBeenCalled();
+		});
+
+		it("emits failed.tooComplex for a .docx that declares a smaller size than it contains", async () => {
+			const givenFile = fixtureFile(forgedSizeWordPath, WORD_MIME_TYPE);
+
+			const actualResponse = await app.fetch(
+				createRequest(VALID_WORD_BODY, givenFile),
+			);
+
+			expect(await getStatuses(actualResponse)).toContain("failed.tooComplex");
+			expect(logProcessedDocumentSpy).not.toHaveBeenCalled();
+		});
+
+		it("emits failed.format for a .docx that is not a ZIP file", async () => {
+			const actualResponse = await app.fetch(
+				createRequest(VALID_WORD_BODY, wordFile()),
+			);
+
+			expect(await getStatuses(actualResponse)).toContain("failed.format");
+			expect(logProcessedDocumentSpy).not.toHaveBeenCalled();
 		});
 	});
 

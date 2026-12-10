@@ -125,11 +125,17 @@ documents.post("/process", async (c: Context) =>
 				reqId,
 			);
 
+			// Stored only: neither embedded nor part of the full-text search
+			const { headerText = null, footerText = null } = extractionResult;
+			const chunksToStore = embeddings.map((chunk, index) =>
+				index === 0 ? { ...chunk, headerText, footerText } : chunk,
+			);
+
 			// Step 3: Create complete document record
 			documentId = await userScopedDbService.logProcessedDocument(
 				documentForProcessing,
 				summaryData,
-				embeddings,
+				chunksToStore,
 			);
 
 			// Step 4: Upload file to storage
@@ -163,18 +169,10 @@ documents.post("/process", async (c: Context) =>
 			logMemory("doc:error", reqId);
 			captureError(error);
 
-			if (error instanceof Error && error.message === "failed.format") {
+			if (isFileFailure(error)) {
 				return stream.writeSSE({
 					data: JSON.stringify({
-						status: "failed.format",
-					}),
-				});
-			}
-
-			if (error instanceof Error && error.message === "failed.size") {
-				return stream.writeSSE({
-					data: JSON.stringify({
-						status: "failed.size",
+						status: error.message,
 					}),
 				});
 			}
@@ -263,6 +261,18 @@ async function cleanup(args: {
 			captureError(deleteDocumentError);
 		}
 	}
+}
+
+const FILE_FAILURE_STATUSES = [
+	"failed.format",
+	"failed.size",
+	"failed.tooComplex",
+];
+
+function isFileFailure(error: unknown): error is Error {
+	return (
+		error instanceof Error && FILE_FAILURE_STATUSES.includes(error.message)
+	);
 }
 
 export default documents;

@@ -101,6 +101,12 @@ export type Embedding = {
 	embeddingTemp: Array<number> | undefined;
 };
 
+export type StoredChunk = Embedding & {
+	/** DOCX only, on the document's first chunk */
+	headerText?: string | null;
+	footerText?: string | null;
+};
+
 export type EmbeddingResult = {
 	document: Document;
 	embeddings: Array<Embedding>;
@@ -128,6 +134,8 @@ export type ExtractionResult = {
 	numPages: number;
 	checksum: string;
 	parsedPages: ParsedPage[];
+	headerText?: string | null;
+	footerText?: string | null;
 };
 
 export type SummarizeResult = {

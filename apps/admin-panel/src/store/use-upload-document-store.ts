@@ -13,6 +13,7 @@ export const UPLOAD_STATUS_MAP = {
 	"failed.format":
 		"Ungültiges Dateiformat (nur PDF, Word, Excel, CSV oder Markdown)",
 	"failed.size": `Datei zu groß (max. ${import.meta.env.VITE_UPLOAD_FILE_SIZE_LIMIT_MB} MB)`,
+	"failed.tooComplex": "Datei zu umfangreich",
 } as const;
 
 export type UploadStatusKeys = keyof typeof UPLOAD_STATUS_MAP;

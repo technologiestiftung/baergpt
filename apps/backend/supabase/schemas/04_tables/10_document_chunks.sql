@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS "public"."document_chunks" (
     "full_text_search" "tsvector" GENERATED ALWAYS AS ("to_tsvector" ('"german"'::"regconfig", "content")) STORED,
     "access_group_id" "uuid",
     "chunk_mistral_embedding" "extensions"."vector" (1024),
+    "header" "text",
+    "footer" "text",
     CONSTRAINT "chk_document_chunks_ownership" CHECK (
         (
             (
