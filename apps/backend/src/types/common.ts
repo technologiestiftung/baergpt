@@ -101,13 +101,8 @@ export type Embedding = {
 	embeddingTemp: Array<number> | undefined;
 };
 
-/**
- * A chunk as stored in `document_chunks`: the embedded chunk plus columns that
- * are only stored. Header and footer are neither embedded nor in `content`, so
- * they are not part of the vector or the full-text search.
- */
 export type StoredChunk = Embedding & {
-	/** DOCX running header/footer, on the document's first chunk; null for other file types */
+	/** DOCX only, on the document's first chunk */
 	headerText?: string | null;
 	footerText?: string | null;
 };
@@ -139,7 +134,6 @@ export type ExtractionResult = {
 	numPages: number;
 	checksum: string;
 	parsedPages: ParsedPage[];
-	/** DOCX running headers and footers, stored on the first chunk */
 	headerText?: string | null;
 	footerText?: string | null;
 };

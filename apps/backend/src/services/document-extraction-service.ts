@@ -185,10 +185,7 @@ export function extractMarkdownDocument(fileBytes: Uint8Array): string {
 	return content;
 }
 
-/**
- * XLSX and CSV via xberg: Markdown tables, one page per sheet.
- * A class so tests can stub `extractExcelDocument`.
- */
+/** A class so tests can stub `extractExcelDocument` */
 export class ExcelExtractionService {
 	async extractExcelDocument(
 		fileBytes: Uint8Array,
@@ -199,7 +196,6 @@ export class ExcelExtractionService {
 }
 
 export class WordDocumentExtractionService {
-	/** DOCX via xberg: Markdown with tables, lists and footnotes, without comments */
 	async extractWordDocument(
 		fileBytes: Uint8Array,
 		fileName: string,

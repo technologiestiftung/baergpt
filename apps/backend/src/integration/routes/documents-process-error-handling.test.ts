@@ -449,7 +449,6 @@ describe("POST /documents/process – captureError is called for every error cas
 		}
 
 		beforeEach(() => {
-			// Run the real extraction; summary, embeddings and DB writes stay stubbed
 			extractDocumentSpy.mockRestore();
 			extractWordDocumentSpy.mockRestore();
 			vi.spyOn(
@@ -478,7 +477,6 @@ describe("POST /documents/process – captureError is called for every error cas
 				[{ content: string }[]],
 			];
 			const [{ content: actualContent }] = actualPages;
-			// The footnote text replaces its marker
 			expect(actualContent).toContain(
 				"Absatz mit Fußnote (Fußnote 1: FUSSNOTE: Quelle Amt für Statistik.)\n\nKommentierter Text.",
 			);
@@ -513,8 +511,7 @@ describe("POST /documents/process – captureError is called for every error cas
 		});
 
 		it("emits failed.tooComplex for a .csv over the table-cell limit instead of storing it as plain text", async () => {
-			// 21,000 rows × 10 columns = 210,000 cells, over the 200,000-cell limit.
-			// xberg would fall back to plain text without line breaks.
+			// 21,000 rows × 10 columns = 210,000 cells, over the 200,000-cell limit
 			const headerRow = "a;b;c;d;e;f;g;h;i;j";
 			const dataRows = Array.from({ length: 21_000 }, (_row, rowIndex) =>
 				Array.from({ length: 10 }, (_column, columnIndex) =>
