@@ -7,14 +7,17 @@ import {
 	integrationProviders,
 	isIntegrationProvider,
 } from "../services/integration-providers";
+import { parseJsonRequest } from "../parse-json-request";
 
 // Unexpected errors are captured and answered with 500 by app.onError.
 const integrations = new Hono();
 const integrationKeysService = new IntegrationKeysService(serviceRoleDbClient);
 
-const saveKeyBodySchema = z.object({
-	key: z.string().nonempty(),
-});
+const INVALID_KEY_MESSAGE = "key must be a non-empty string";
+const saveKeyBodySchema = z.object(
+	{ key: z.string({ error: INVALID_KEY_MESSAGE }).nonempty() },
+	{ error: INVALID_KEY_MESSAGE },
+);
 
 // Route: connected integrations of the user (never returns keys)
 integrations.get("/", async (c: Context) => {
@@ -29,11 +32,9 @@ integrations.put("/:provider/key", async (c: Context) => {
 		return c.json({ error: "Unknown provider" }, 404);
 	}
 
-	// Invalid JSON is a client error (400 below), not a 500 via app.onError
-	const body = await c.req.json().catch(() => null);
-	const parsedBody = saveKeyBodySchema.safeParse(body);
-	if (!parsedBody.success) {
-		return c.json({ error: "key must be a non-empty string" }, 400);
+	const parsedBody = await parseJsonRequest(c, saveKeyBodySchema);
+	if (parsedBody.response) {
+		return parsedBody.response;
 	}
 	const { key } = parsedBody.data;
 

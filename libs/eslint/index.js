@@ -46,4 +46,19 @@ export default [
 			"no-empty-pattern": "off",
 		},
 	},
+	{
+		files: ["apps/backend/src/**/*.{js,mjs,cjs,ts}"],
+		ignores: ["apps/backend/src/parse-json-request.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector:
+						"CallExpression[callee.property.name='json'][callee.object.property.name='req']",
+					message:
+						"Read JSON request bodies only through parseJsonRequest(c, schema) from src/parse-json-request.ts so every JSON body is validated by a zod schema.",
+				},
+			],
+		},
+	},
 ];
