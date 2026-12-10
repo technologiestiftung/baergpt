@@ -141,3 +141,14 @@ variable "security_requests_per_ip_max_5m" {
     error_message = "security_requests_per_ip_max_5m is a whole-number count >= 1."
   }
 }
+
+variable "login_mail_failures_max_15m" {
+  type        = number
+  default     = null
+  description = "Alert when more login-code requests than this fail with a 5xx in 15 minutes, not counting addresses the allowlist refused. Required in production, unused in staging."
+
+  validation {
+    condition     = var.login_mail_failures_max_15m == null || try(floor(var.login_mail_failures_max_15m) == var.login_mail_failures_max_15m && var.login_mail_failures_max_15m >= 1, false)
+    error_message = "login_mail_failures_max_15m is a whole-number count >= 1."
+  }
+}
