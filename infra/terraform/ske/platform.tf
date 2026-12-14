@@ -32,7 +32,7 @@ resource "helm_release" "cert_manager" {
   name             = "cert-manager"
   repository       = "https://charts.jetstack.io"
   chart            = "cert-manager"
-  version          = "v1.21.2" # supports k8s 1.33–1.36
+  version          = "v1.21.3" # supports k8s 1.33–1.36
   namespace        = "cert-manager"
   create_namespace = true
 
