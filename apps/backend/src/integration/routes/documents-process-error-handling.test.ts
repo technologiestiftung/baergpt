@@ -42,6 +42,7 @@ import {
 	csvDecimalCommaPath,
 	forgedSizeWordPath,
 	docxEdgeCasesPath,
+	docxOverCellLimitPath,
 } from "../fixtures/constants";
 
 const BASE_URL = "http://localhost/documents/process";
@@ -511,7 +512,7 @@ describe("POST /documents/process – captureError is called for every error cas
 			);
 		});
 
-		it("emits failed.tooComplex for a .csv over the table-cell limit instead of storing it as plain text", async () => {
+		it("emits failed.tooManyCells for a .csv over the table-cell limit instead of storing it as plain text", async () => {
 			// 21,000 rows × 10 columns = 210,000 cells, over the 200,000-cell limit
 			const headerRow = "a;b;c;d;e;f;g;h;i;j";
 			const dataRows = Array.from({ length: 21_000 }, (_row, rowIndex) =>
@@ -529,19 +530,34 @@ describe("POST /documents/process – captureError is called for every error cas
 				createRequest(VALID_CSV_BODY, givenFile),
 			);
 
-			expect(await getStatuses(actualResponse)).toContain("failed.tooComplex");
+			expect(await getStatuses(actualResponse)).toContain(
+				"failed.tooManyCells",
+			);
 			expect(batchEmbedSpy).not.toHaveBeenCalled();
 			expect(logProcessedDocumentSpy).not.toHaveBeenCalled();
 		});
 
-		it("emits failed.tooComplex for a .docx that declares a smaller size than it contains", async () => {
+		it("emits failed.tooManyCells for a .docx over the table-cell limit", async () => {
+			const givenFile = fixtureFile(docxOverCellLimitPath, WORD_MIME_TYPE);
+
+			const actualResponse = await app.fetch(
+				createRequest(VALID_WORD_BODY, givenFile),
+			);
+
+			expect(await getStatuses(actualResponse)).toContain(
+				"failed.tooManyCells",
+			);
+			expect(logProcessedDocumentSpy).not.toHaveBeenCalled();
+		});
+
+		it("emits failed.contentSize for a .docx that declares a smaller size than it contains", async () => {
 			const givenFile = fixtureFile(forgedSizeWordPath, WORD_MIME_TYPE);
 
 			const actualResponse = await app.fetch(
 				createRequest(VALID_WORD_BODY, givenFile),
 			);
 
-			expect(await getStatuses(actualResponse)).toContain("failed.tooComplex");
+			expect(await getStatuses(actualResponse)).toContain("failed.contentSize");
 			expect(logProcessedDocumentSpy).not.toHaveBeenCalled();
 		});
 

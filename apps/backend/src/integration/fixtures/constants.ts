@@ -19,6 +19,12 @@ export const docxEdgeCasesPath = resolve(
 	"./src/integration/fixtures/docx-edge-cases.docx",
 );
 
+// Word file with one table of 300,000 cells
+export const docxOverCellLimitPath = resolve(
+	process.cwd(),
+	"./src/integration/fixtures/docx-over-cell-limit.docx",
+);
+
 // Semicolon CSV with German decimal commas ("12,5")
 export const csvDecimalCommaPath = resolve(
 	process.cwd(),

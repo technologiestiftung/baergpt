@@ -41,7 +41,8 @@ const getStatusIcon = (status: string): React.ReactNode => {
 		status === "failed.duplicate" ||
 		status === "failed.format" ||
 		status === "failed.size" ||
-		status === "failed.tooComplex"
+		status === "failed.tooManyCells" ||
+		status === "failed.contentSize"
 	) {
 		return <AlertTriangle className="size-4 text-red-500" />;
 	}

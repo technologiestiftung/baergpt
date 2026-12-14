@@ -266,7 +266,8 @@ async function cleanup(args: {
 const FILE_FAILURE_STATUSES = [
 	"failed.format",
 	"failed.size",
-	"failed.tooComplex",
+	"failed.tooManyCells",
+	"failed.contentSize",
 ];
 
 function isFileFailure(error: unknown): error is Error {

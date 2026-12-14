@@ -27,8 +27,19 @@ const BASE_CONFIG: ExtractionConfig = {
 };
 
 // xberg reports limit violations as generic parsing errors
-const LIMIT_VIOLATION_PATTERN =
+const CELL_LIMIT_PATTERN = /Table cell limit exceeded/i;
+const ARCHIVE_VIOLATION_PATTERN =
 	/Security limit exceeded|Security violation|ZIP bomb|larger than its declared uncompressed size/i;
+
+function toFailureStatus(message: string): string {
+	if (CELL_LIMIT_PATTERN.test(message)) {
+		return "failed.tooManyCells";
+	}
+	if (ARCHIVE_VIOLATION_PATTERN.test(message)) {
+		return "failed.contentSize";
+	}
+	return "failed.format";
+}
 
 export type WordExtraction = {
 	content: string;
@@ -68,10 +79,7 @@ async function extractWithXberg({
 		);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
-		const status = LIMIT_VIOLATION_PATTERN.test(message)
-			? "failed.tooComplex"
-			: "failed.format";
-		throw new Error(status, { cause: error });
+		throw new Error(toFailureStatus(message), { cause: error });
 	}
 
 	const errorMessages = (result.errors ?? []).map(({ message }) => message);
@@ -212,8 +220,8 @@ export async function extractWordWithXberg(
 	};
 }
 
-// Over the cell limit xberg only warns: it skips the XLSX sheet or returns the
-// CSV as plain text
+// Over the cell limit xberg only warns: it cuts the XLSX sheet that crosses the
+// limit and skips every sheet after it, or returns the CSV as plain text
 function isCellLimitWarning({ message }: { message: string }): boolean {
 	return message.includes("max_table_cells");
 }
@@ -232,7 +240,7 @@ export async function extractSpreadsheetWithXberg(
 		isCellLimitWarning,
 	);
 	if (cellLimitWarnings.length > 0) {
-		throw new Error("failed.tooComplex", {
+		throw new Error("failed.tooManyCells", {
 			cause: cellLimitWarnings.map(({ message }) => message).join("; "),
 		});
 	}
