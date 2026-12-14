@@ -12,6 +12,7 @@ import {
 import type { PluggableList } from "unified";
 import { type JSX, memo, useEffect, useMemo, useState } from "react";
 import { createMarkdownLinkWithDatawrapperEmbed } from "../../primitives/markdown/datawrapper-embed.tsx";
+import { rehypeForceDisplayMath } from "../../primitives/markdown/force-display-math.ts";
 import { ThinkingTraces } from "./thinking-traces.tsx";
 import { config } from "../../../config.ts";
 import { captureError } from "../../../monitoring/capture-error.ts";
@@ -22,6 +23,7 @@ interface ChatMessageProps {
 }
 
 const CODE_FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})/m;
+const MATH_PATTERN = /\$\$[\s\S]+?\$\$/;
 
 // Loaded lazily, and only for messages that actually contain a code fence,
 // so chats without code blocks never pay for the full language grammar
@@ -40,6 +42,33 @@ function loadRehypeHighlightPlugins(): Promise<PluggableList> {
 			throw error;
 		});
 	return rehypeHighlightPluginsPromise;
+}
+
+interface MathPlugins {
+	remark: PluggableList;
+	rehype: PluggableList;
+}
+
+let mathPluginsPromise: Promise<MathPlugins> | null = null;
+function loadMathPlugins(): Promise<MathPlugins> {
+	mathPluginsPromise ??= Promise.all([
+		import("remark-math"),
+		import("rehype-katex"),
+	])
+		.then(
+			([{ default: remarkMath }, { default: rehypeKatex }]): MathPlugins => ({
+				remark: [[remarkMath, { singleDollarTextMath: false }]],
+				rehype: [
+					rehypeForceDisplayMath,
+					[rehypeKatex, { macros: { "\\frac": "\\dfrac" } }],
+				],
+			}),
+		)
+		.catch((error: unknown) => {
+			mathPluginsPromise = null;
+			throw error;
+		});
+	return mathPluginsPromise;
 }
 
 /**
@@ -91,7 +120,27 @@ export const ChatMessage = memo(function ChatMessage({
 			.catch(captureError);
 	}, [hasCodeFence, loadedRehypePlugins]);
 
-	const rehypePlugins = loadedRehypePlugins ?? undefined;
+	const hasMath = MATH_PATTERN.test(content);
+	const [loadedMathPlugins, setLoadedMathPlugins] =
+		useState<MathPlugins | null>(null);
+	useEffect(() => {
+		if (!hasMath || loadedMathPlugins) {
+			return;
+		}
+		loadMathPlugins().then(setLoadedMathPlugins).catch(captureError);
+	}, [hasMath, loadedMathPlugins]);
+
+	const remarkPlugins = useMemo<PluggableList>(
+		() => [remarkGfm, ...(loadedMathPlugins?.remark ?? [])],
+		[loadedMathPlugins],
+	);
+	const rehypePlugins = useMemo<PluggableList | undefined>(() => {
+		const plugins: PluggableList = [
+			...(loadedRehypePlugins ?? []),
+			...(loadedMathPlugins?.rehype ?? []),
+		];
+		return plugins.length > 0 ? plugins : undefined;
+	}, [loadedRehypePlugins, loadedMathPlugins]);
 
 	return (
 		<div className="flex flex-col" data-message-id={message.id}>
@@ -106,7 +155,7 @@ export const ChatMessage = memo(function ChatMessage({
 						{content !== "" && (
 							<TableExportVisibleContext.Provider value={hasChatButtons}>
 								<ReactMarkdown
-									remarkPlugins={[remarkGfm]}
+									remarkPlugins={remarkPlugins}
 									rehypePlugins={rehypePlugins}
 									className="markdown-container"
 									components={assistantComponents}
@@ -122,7 +171,7 @@ export const ChatMessage = memo(function ChatMessage({
 			{role === "user" && (
 				<UserMessage message={message}>
 					<ReactMarkdown
-						remarkPlugins={[remarkGfm]}
+						remarkPlugins={remarkPlugins}
 						rehypePlugins={rehypePlugins}
 						className="markdown-container markdown-container-user"
 						components={customComponents}
