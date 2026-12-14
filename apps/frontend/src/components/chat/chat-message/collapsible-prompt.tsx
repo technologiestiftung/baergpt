@@ -103,7 +103,7 @@ export function CollapsiblePrompt({
 	return (
 		<div
 			ref={bubbleRef}
-			className="bg-hellblau-30 px-4 py-1 rounded-3px w-fit max-w-[85%] md:max-w-[80%] text-dunkelblau-100"
+			className="bg-hellblau-30 px-4 py-1 rounded-3px w-fit max-w-[85%] md:max-w-[75%] text-dunkelblau-100"
 		>
 			<div
 				ref={clipRef}

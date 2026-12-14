@@ -16,7 +16,7 @@ export const ChatSection: React.FC = () => {
 	const currentMessages = currentChat?.messages || [];
 
 	return (
-		<DropZoneWrapperChat className="text-dunkelblau-100 w-full max-w-full mx-auto flex h-[95%] md:h-full flex-col items-center justify-between pt-5 pb-3.5 md:pt-6 md:pb-5 relative px-4 md:px-5">
+		<DropZoneWrapperChat className="text-dunkelblau-100 w-full max-w-full mx-auto flex h-[95%] md:h-full flex-col items-center justify-between pb-3.5 md:pb-5 relative px-4 md:px-8">
 			{currentMessages.length === 0 ? (
 				<div className="flex flex-col justify-center w-full h-full max-w-[760px] overflow-y-auto gap-y-4">
 					<GetStarted />
@@ -26,10 +26,10 @@ export const ChatSection: React.FC = () => {
 				<div className="w-full flex flex-col h-full justify-between items-center">
 					<ChatMessages />
 					<div className="w-full flex flex-col justify-center items-center self-end">
-						<div className="w-full max-w-[640px] flex flex-col">
+						<div className="w-full max-w-[700px] flex flex-col">
 							<ChatForm />
 						</div>
-						<p className="text-center text-sm leading-5 font-normal text-dunkelblau-80 mt-2 w-full max-w-[640px]">
+						<p className="text-center text-sm leading-5 font-normal text-dunkelblau-80 mt-2 w-full max-w-[700px]">
 							<span>{Content["chat.disclaimer.p1"]}</span>{" "}
 							<a
 								href={Content["chat.disclaimer.p2.link"]}

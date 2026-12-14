@@ -33,7 +33,7 @@ export const ChatMessages: React.FC = () => {
 	const hasError = status === "error";
 
 	return (
-		<div className="relative flex-1 min-h-0 w-full max-w-[640px] mb-2">
+		<div className="relative flex-1 min-h-0 w-full max-w-[700px]">
 			<output
 				ref={messagesContainerRef}
 				onScroll={onScroll}
@@ -45,7 +45,7 @@ export const ChatMessages: React.FC = () => {
 				<div className="w-full h-full flex flex-col gap-y-1 lg:gap-y-3.5">
 					<div
 						ref={contentRef}
-						className="flex w-full flex-col gap-y-1 lg:gap-y-3.5"
+						className="flex w-full flex-col gap-y-1 lg:gap-y-3.5 first:pt-4"
 					>
 						{messages.map((message) => (
 							<ChatMessage key={message.clientKey} message={message} />
