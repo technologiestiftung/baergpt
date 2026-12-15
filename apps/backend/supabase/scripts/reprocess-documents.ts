@@ -177,7 +177,8 @@ async function reprocess(document: StoredDocument): Promise<Result> {
 		return { status: "would_reprocess", ...measure(chunks) };
 	}
 
-	const [{ summary, shortSummary, tags }, chunks] = await Promise.all([
+	// Waits for both, so a failed summary never leaves the embedding call running
+	const [summaryResult, embeddingResult] = await Promise.allSettled([
 		generationService.summarize(
 			parsedPages,
 			config.defaultDocumentProcessingModel,
@@ -185,6 +186,14 @@ async function reprocess(document: StoredDocument): Promise<Result> {
 		),
 		embeddingService.batchEmbed(parsedPages, document),
 	]);
+	if (summaryResult.status === "rejected") {
+		throw summaryResult.reason;
+	}
+	if (embeddingResult.status === "rejected") {
+		throw embeddingResult.reason;
+	}
+	const { summary, shortSummary, tags } = summaryResult.value;
+	const chunks = embeddingResult.value;
 
 	// New chunks go to a side table first, so the search never sees old and new together
 	await clearNewChunks(document.id);
