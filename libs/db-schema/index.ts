@@ -325,6 +325,159 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			document_reprocessing_chunk_backups: {
+				Row: {
+					chunk_index: number;
+					chunk_mistral_embedding: string | null;
+					content: string;
+					document_id: number;
+					footer: string | null;
+					header: string | null;
+					id: number;
+					page: number;
+				};
+				Insert: {
+					chunk_index: number;
+					chunk_mistral_embedding?: string | null;
+					content: string;
+					document_id: number;
+					footer?: string | null;
+					header?: string | null;
+					id: number;
+					page: number;
+				};
+				Update: {
+					chunk_index?: number;
+					chunk_mistral_embedding?: string | null;
+					content?: string;
+					document_id?: number;
+					footer?: string | null;
+					header?: string | null;
+					id?: number;
+					page?: number;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "document_reprocessing_chunk_backups_document_id_fkey";
+						columns: ["document_id"];
+						isOneToOne: false;
+						referencedRelation: "documents";
+						referencedColumns: ["id"];
+					},
+				];
+			};
+			document_reprocessing_log: {
+				Row: {
+					created_at: string;
+					document_id: number;
+					error_message: string | null;
+					id: number;
+					new_chunk_count: number | null;
+					old_chunk_count: number | null;
+					old_num_pages: number | null;
+					run_id: string;
+					status: string;
+				};
+				Insert: {
+					created_at?: string;
+					document_id: number;
+					error_message?: string | null;
+					id?: never;
+					new_chunk_count?: number | null;
+					old_chunk_count?: number | null;
+					old_num_pages?: number | null;
+					run_id: string;
+					status: string;
+				};
+				Update: {
+					created_at?: string;
+					document_id?: number;
+					error_message?: string | null;
+					id?: never;
+					new_chunk_count?: number | null;
+					old_chunk_count?: number | null;
+					old_num_pages?: number | null;
+					run_id?: string;
+					status?: string;
+				};
+				Relationships: [];
+			};
+			document_reprocessing_new_chunks: {
+				Row: {
+					chunk_index: number;
+					chunk_mistral_embedding: string;
+					content: string;
+					document_id: number;
+					footer: string | null;
+					header: string | null;
+					ordinal: number;
+					page: number;
+				};
+				Insert: {
+					chunk_index: number;
+					chunk_mistral_embedding: string;
+					content: string;
+					document_id: number;
+					footer?: string | null;
+					header?: string | null;
+					ordinal: number;
+					page: number;
+				};
+				Update: {
+					chunk_index?: number;
+					chunk_mistral_embedding?: string;
+					content?: string;
+					document_id?: number;
+					footer?: string | null;
+					header?: string | null;
+					ordinal?: number;
+					page?: number;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "document_reprocessing_new_chunks_document_id_fkey";
+						columns: ["document_id"];
+						isOneToOne: false;
+						referencedRelation: "documents";
+						referencedColumns: ["id"];
+					},
+				];
+			};
+			document_reprocessing_summary_backups: {
+				Row: {
+					document_id: number;
+					id: number;
+					short_summary: string | null;
+					summary: string;
+					summary_jina_embedding: string | null;
+					tags: string[];
+				};
+				Insert: {
+					document_id: number;
+					id: number;
+					short_summary?: string | null;
+					summary: string;
+					summary_jina_embedding?: string | null;
+					tags: string[];
+				};
+				Update: {
+					document_id?: number;
+					id?: number;
+					short_summary?: string | null;
+					summary?: string;
+					summary_jina_embedding?: string | null;
+					tags?: string[];
+				};
+				Relationships: [
+					{
+						foreignKeyName: "document_reprocessing_summary_backups_document_id_fkey";
+						columns: ["document_id"];
+						isOneToOne: false;
+						referencedRelation: "documents";
+						referencedColumns: ["id"];
+					},
+				];
+			};
 			document_summaries: {
 				Row: {
 					access_group_id: string | null;
@@ -635,6 +788,19 @@ export type Database = {
 				Args: { p_email: string };
 				Returns: undefined;
 			};
+			apply_document_reprocessing: {
+				Args: {
+					p_chunk_count: number;
+					p_document_id: number;
+					p_num_pages: number;
+					p_processing_version: number;
+					p_run_id: string;
+					p_short_summary: string;
+					p_summary: string;
+					p_tags: string[];
+				};
+				Returns: undefined;
+			};
 			change_value_for_user_by: {
 				Args: {
 					amount: number;
@@ -906,6 +1072,10 @@ export type Database = {
 			replace_default_document: {
 				Args: { p_new_document_id: number; p_old_document_ids: number[] };
 				Returns: undefined;
+			};
+			restore_document_reprocessing: {
+				Args: { p_document_id: number; p_run_id: string };
+				Returns: string;
 			};
 			search_chat_messages: {
 				Args: { result_limit?: number; search_pattern: string };
