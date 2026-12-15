@@ -13,6 +13,7 @@ import type { PluggableList } from "unified";
 import { type JSX, memo, useEffect, useMemo, useState } from "react";
 import { createMarkdownLinkWithDatawrapperEmbed } from "../../primitives/markdown/datawrapper-embed.tsx";
 import { rehypeForceDisplayMath } from "../../primitives/markdown/force-display-math.ts";
+import { normalizeMathDelimiters } from "../../primitives/markdown/normalize-math-delimiters.ts";
 import { ThinkingTraces } from "./thinking-traces.tsx";
 import { config } from "../../../config.ts";
 import { captureError } from "../../../monitoring/capture-error.ts";
@@ -120,7 +121,11 @@ export const ChatMessage = memo(function ChatMessage({
 			.catch(captureError);
 	}, [hasCodeFence, loadedRehypePlugins]);
 
-	const hasMath = MATH_PATTERN.test(content);
+	const markdown = useMemo(
+		() => (role === "assistant" ? normalizeMathDelimiters(content) : content),
+		[role, content],
+	);
+	const hasMath = MATH_PATTERN.test(markdown);
 	const [loadedMathPlugins, setLoadedMathPlugins] =
 		useState<MathPlugins | null>(null);
 	useEffect(() => {
@@ -160,7 +165,7 @@ export const ChatMessage = memo(function ChatMessage({
 									className="markdown-container"
 									components={assistantComponents}
 								>
-									{content}
+									{markdown}
 								</ReactMarkdown>
 							</TableExportVisibleContext.Provider>
 						)}
