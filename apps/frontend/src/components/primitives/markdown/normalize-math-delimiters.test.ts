@@ -57,6 +57,41 @@ describe("normalizeMathDelimiters", () => {
 		expect(normalizeMathDelimiters(input)).toBe(input);
 	});
 
+	it("converts bare brackets with trailing spaces before the closing line", () => {
+		expect(normalizeMathDelimiters("[  \n  x = \\sqrt{2}  \n  ]")).toBe(
+			"$$x = \\sqrt{2}$$",
+		);
+	});
+
+	it("rejects a bare bracket without closing bracket promptly", () => {
+		const start = performance.now();
+		const input = `[${" ".repeat(20_000)}\\alpha = 1`;
+		expect(normalizeMathDelimiters(input)).toBe(input);
+		expect(performance.now() - start).toBeLessThan(500);
+	});
+
+	it("drops TeX comments before joining lines", () => {
+		const input = "$$\na = b % Kommentar\n+ c \\% d \\\\% Zeile\n+ e\n$$";
+		expect(normalizeMathDelimiters(input)).toBe("$$a = b + c \\% d \\\\ + e$$");
+	});
+
+	it("ignores fence-like lines with text after the marker", () => {
+		const input = "```\n```python\n\\[ x \\]\n```";
+		expect(normalizeMathDelimiters(input)).toBe(input);
+	});
+
+	it("closes fences with longer marker runs", () => {
+		expect(normalizeMathDelimiters("```\n\\[ x \\]\n````\n\\[ y \\]")).toBe(
+			"```\n\\[ x \\]\n````\n$$y$$",
+		);
+	});
+
+	it("leaves fences nested in lists and block quotes alone", () => {
+		const input =
+			"1. Schritt\n\n    ~~~\n    \\[ x \\]\n    ~~~\n\n> ```\n> \\(y\\)\n> ```";
+		expect(normalizeMathDelimiters(input)).toBe(input);
+	});
+
 	it("leaves code and existing $$ math alone", () => {
 		const input =
 			"```latex\n\\[ x \\]\n[ \\alpha ]\n```\n`\\(y\\)` $$\\[ z \\]$$";
