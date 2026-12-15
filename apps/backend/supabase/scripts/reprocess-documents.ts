@@ -134,6 +134,56 @@ async function download({
 	return new Uint8Array(await data.arrayBuffer());
 }
 
+const ZIP_END_RECORD = 0x06054b50;
+const ZIP_DIRECTORY_ENTRY = 0x02014b50;
+const ZIP_END_RECORD_BYTES = 22;
+const ZIP_DIRECTORY_ENTRY_BYTES = 46;
+const ZIP_MAX_COMMENT_BYTES = 65535;
+
+/** Total size the ZIP directory declares (DOCX, XLSX), which is what xberg checks */
+function readUnpackedBytes(fileBytes: Uint8Array): number | null {
+	const view = new DataView(
+		fileBytes.buffer,
+		fileBytes.byteOffset,
+		fileBytes.byteLength,
+	);
+	// The end record is the last thing in the file, before an optional comment
+	const lowestStart = Math.max(
+		0,
+		view.byteLength - ZIP_END_RECORD_BYTES - ZIP_MAX_COMMENT_BYTES,
+	);
+	let endRecord = view.byteLength - ZIP_END_RECORD_BYTES;
+	while (
+		endRecord >= lowestStart &&
+		view.getUint32(endRecord, true) !== ZIP_END_RECORD
+	) {
+		endRecord--;
+	}
+	if (endRecord < lowestStart) {
+		return null;
+	}
+
+	const entryCount = view.getUint16(endRecord + 10, true);
+	let entry = view.getUint32(endRecord + 16, true);
+	let total = 0;
+	for (let index = 0; index < entryCount; index++) {
+		if (
+			entry + ZIP_DIRECTORY_ENTRY_BYTES > view.byteLength ||
+			view.getUint32(entry, true) !== ZIP_DIRECTORY_ENTRY
+		) {
+			return null;
+		}
+		total += view.getUint32(entry + 24, true);
+		// Fixed part, then file name, extra field and comment
+		entry +=
+			ZIP_DIRECTORY_ENTRY_BYTES +
+			view.getUint16(entry + 28, true) +
+			view.getUint16(entry + 30, true) +
+			view.getUint16(entry + 32, true);
+	}
+	return total;
+}
+
 async function clearNewChunks(documentId: number): Promise<void> {
 	const { error } = await supabase
 		.from("document_reprocessing_new_chunks")
@@ -144,9 +194,12 @@ async function clearNewChunks(documentId: number): Promise<void> {
 	}
 }
 
-async function reprocess(document: StoredDocument): Promise<Result> {
+async function reprocess(
+	document: StoredDocument,
+	fileBytes: Uint8Array,
+): Promise<Result> {
 	const { parsedPages, numPages, headerText, footerText } =
-		await extractionService.extractDocument(await download(document), document);
+		await extractionService.extractDocument(fileBytes, document);
 
 	// Image-only documents still contain a placeholder per image
 	const hasText = parsedPages.some(({ content }) =>
@@ -256,10 +309,16 @@ function toErrorCode(error: {
 
 /** A document that fails keeps its old state */
 async function reprocessAndReport(document: StoredDocument): Promise<Result> {
-	const result = await reprocess(document).catch((error): Result => {
+	let fileBytes: Uint8Array | undefined;
+	let result: Result;
+	try {
+		fileBytes = await download(document);
+		result = await reprocess(document, fileBytes);
+	} catch (error) {
 		console.error(`document ${document.id}:`, error);
-		return { status: "failed", error: toErrorCode(error ?? {}) };
-	});
+		result = { status: "failed", error: toErrorCode(error ?? {}) };
+	}
+	const unpackedBytes = fileBytes ? readUnpackedBytes(fileBytes) : null;
 
 	if (!isDryRun && result.status !== "reprocessed") {
 		const { error } = await supabase.from("document_reprocessing_log").insert({
@@ -280,6 +339,7 @@ async function reprocessAndReport(document: StoredDocument): Promise<Result> {
 		result.newChunks,
 		result.shortestChunk,
 		result.longestChunk,
+		unpackedBytes === null ? null : (unpackedBytes / 1024 / 1024).toFixed(1),
 		`"${(result.error ?? "").replace(/"/g, '""')}"`,
 	];
 	await appendFile(reportPath, `${row.join(",")}\n`);
@@ -319,7 +379,7 @@ async function reprocessDocuments(): Promise<void> {
 	);
 	await appendFile(
 		reportPath,
-		"document_id,file_type,status,old_chunks,new_chunks,shortest_chunk_characters,longest_chunk_characters,error\n",
+		"document_id,file_type,status,old_chunks,new_chunks,shortest_chunk_characters,longest_chunk_characters,unpacked_mb,error\n",
 	);
 
 	while (remaining > 0) {
