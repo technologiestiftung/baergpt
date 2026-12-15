@@ -22,7 +22,7 @@ const FILE_TYPES = ["docx", "md", "xlsx", "csv"];
 const CANDIDATES_PER_QUERY = 100;
 const CONCURRENCY = 3;
 const INSERT_BATCH_SIZE = 100;
-const MARKDOWN_IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
+const MARKDOWN_IMAGE = /!\[[^\][]*\]\([^()]*\)/g;
 
 const options = process.argv.slice(2);
 const isDryRun = !options.includes("--execute");
@@ -60,7 +60,7 @@ async function assertSafeToRun(): Promise<void> {
 	}
 
 	const { hostname } = new URL(config.supabaseUrl);
-	const isLocal = ["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(
+	const isLocal = ["localhost", "127.0.0.1", "0.0.0.0", "[::1]"].includes(
 		hostname,
 	);
 	if (!isLocal && process.env.ALLOW_REMOTE_REPROCESSING !== "true") {
