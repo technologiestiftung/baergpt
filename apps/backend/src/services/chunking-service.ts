@@ -56,6 +56,8 @@ const BOUNDARIES: RegExp[] = [
 ];
 
 const BOS_EOS_TOKENS = 2;
+// Measured maximum is 16 (runs of one character)
+const MAX_CHARACTERS_PER_TOKEN = 32;
 const HEADING_LINE = /^#{1,6}[ \t]/;
 const TABLE_LINE = /^[^\S\n]*\|/;
 const TABLE_SEPARATOR_CHARACTERS = /^[^\S\n]*\|[\s|:-]*$/;
@@ -123,9 +125,19 @@ function splitIntoPieces(
 	level: number,
 	target: number,
 ): Piece[] {
-	const tokens = knownTokens ?? estimateTokens(text);
+	// Counting is slow on long text, so text that cannot fit is split uncounted
+	const isFarOverTarget =
+		knownTokens === undefined &&
+		text.length > target * MAX_CHARACTERS_PER_TOKEN &&
+		!isWhitespace(text);
+	const tokens = isFarOverTarget
+		? undefined
+		: (knownTokens ?? estimateTokens(text));
 	// tokens + 1 = real count
-	if (tokens + BOS_EOS_TOKENS - 1 <= target || isWhitespace(text)) {
+	if (
+		tokens !== undefined &&
+		(tokens + BOS_EOS_TOKENS - 1 <= target || isWhitespace(text))
+	) {
 		return [
 			{
 				start: offset,
@@ -136,7 +148,10 @@ function splitIntoPieces(
 		];
 	}
 	if (level >= BOUNDARIES.length) {
-		return splitByCharacters({ text, offset, tokens }, target);
+		return splitByCharacters(
+			{ text, offset, tokens: tokens ?? estimateTokens(text) },
+			target,
+		);
 	}
 
 	const parts = text.split(BOUNDARIES[level]);
@@ -236,14 +251,19 @@ function fillGroups(
 	const groups: Piece[][] = [];
 	let current: Piece[] = [];
 	let currentTokens = 0;
+	let currentBudget = target;
 	let currentHasText = false;
+
+	// The table-header prefix counts against the embedding limit, not the target
+	const getBudget = (offset: number): number =>
+		Math.min(target, maxTokens - getPrefix(offset).tokens);
 
 	for (const piece of pieces) {
 		const pieceHasText = !isWhitespace(text.slice(piece.start, piece.end));
 		if (
 			currentHasText &&
 			pieceHasText &&
-			currentTokens + piece.tokens > target
+			currentTokens + piece.tokens > currentBudget
 		) {
 			// PDF pages (target = limit) are split by size only
 			const cut =
@@ -254,13 +274,15 @@ function fillGroups(
 			current = current.slice(cut);
 			currentHasText = current.length > 0;
 			currentTokens = currentHasText
-				? BOS_EOS_TOKENS +
-					getPrefix(current[0].start).tokens +
-					current.reduce((sum, { tokens }) => sum + tokens, 0)
+				? BOS_EOS_TOKENS + current.reduce((sum, { tokens }) => sum + tokens, 0)
 				: 0;
+			if (currentHasText) {
+				currentBudget = getBudget(current[0].start);
+			}
 		}
 		if (pieceHasText && !currentHasText) {
-			currentTokens += BOS_EOS_TOKENS + getPrefix(piece.start).tokens;
+			currentTokens += BOS_EOS_TOKENS;
+			currentBudget = getBudget(piece.start);
 			currentHasText = true;
 		}
 		current.push(piece);
