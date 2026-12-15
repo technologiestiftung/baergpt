@@ -6,24 +6,18 @@ import {
 	type ExtractedDocument,
 	type ExtractionConfig,
 } from "@xberg-io/xberg";
+import { config } from "../config";
 import type { ParsedPage } from "../types/common";
 import { countTokens } from "./token-utils";
 
 const BYTES_PER_MB = 1024 * 1024;
 
-// xberg's defaults are 500 MB unpacked and 100,000 table cells. It needs about
-// 650 MB per million cells (measured with short numeric cells).
 const BASE_CONFIG: ExtractionConfig = {
 	outputFormat: "markdown",
 	escapeMarkdown: false,
 	useCache: false,
 	disableOcr: true,
 	contentFilter: { includeHiddenText: false, includeComments: false },
-	securityLimits: {
-		maxArchiveSize: 100 * BYTES_PER_MB,
-		maxCompressionRatio: 100,
-		maxTableCells: 200_000,
-	},
 };
 
 // xberg reports limit violations as generic parsing errors
@@ -50,11 +44,13 @@ export type WordExtraction = {
 async function extractWithXberg({
 	fileBytes,
 	fileName,
+	maxUnpackedMb,
 	includeHeadersAndFooters = false,
 	extractPages = false,
 }: {
 	fileBytes: Uint8Array;
 	fileName: string;
+	maxUnpackedMb: number;
 	includeHeadersAndFooters?: boolean;
 	extractPages?: boolean;
 }): Promise<ExtractedDocument> {
@@ -64,6 +60,13 @@ async function extractWithXberg({
 			{ kind: ExtractInputKind.Bytes, bytes: fileBytes, filename: fileName },
 			{
 				...BASE_CONFIG,
+				// xberg's defaults are 500 MB unpacked and 100,000 table cells. It needs
+				// about 650 MB per million cells (measured with short numeric cells).
+				securityLimits: {
+					maxArchiveSize: maxUnpackedMb * BYTES_PER_MB,
+					maxCompressionRatio: 100,
+					maxTableCells: config.maxTableCells,
+				},
 				...(includeHeadersAndFooters
 					? {
 							includeDocumentStructure: true,
@@ -202,13 +205,19 @@ export async function extractWordWithXberg(
 	fileBytes: Uint8Array,
 	fileName: string,
 ): Promise<WordExtraction> {
-	const document = await extractWithXberg({ fileBytes, fileName });
+	const maxUnpackedMb = config.maxUnpackedMbDocx;
+	const document = await extractWithXberg({
+		fileBytes,
+		fileName,
+		maxUnpackedMb,
+	});
 	logWarnings(document);
 	// xberg only returns headers and footers when it also appends them to the
 	// text, hence a second extraction
 	const documentWithHeadersAndFooters = await extractWithXberg({
 		fileBytes,
 		fileName,
+		maxUnpackedMb,
 		includeHeadersAndFooters: true,
 	});
 	const nodes = documentWithHeadersAndFooters.document?.nodes ?? [];
@@ -233,6 +242,7 @@ export async function extractSpreadsheetWithXberg(
 	const document = await extractWithXberg({
 		fileBytes,
 		fileName,
+		maxUnpackedMb: config.maxUnpackedMbXlsx,
 		extractPages: true,
 	});
 
