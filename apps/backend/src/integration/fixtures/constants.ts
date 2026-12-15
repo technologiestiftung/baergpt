@@ -13,6 +13,30 @@ export const encryptedDocumentPath = resolve(
 );
 export const encryptedDocumentNumPages = 3;
 
+// Word file with a footnote, a comment, a header with a table and a footer
+export const docxEdgeCasesPath = resolve(
+	process.cwd(),
+	"./src/integration/fixtures/docx-edge-cases.docx",
+);
+
+// Word file with one table of 300,000 cells
+export const docxOverCellLimitPath = resolve(
+	process.cwd(),
+	"./src/integration/fixtures/docx-over-cell-limit.docx",
+);
+
+// Semicolon CSV with German decimal commas ("12,5")
+export const csvDecimalCommaPath = resolve(
+	process.cwd(),
+	"./src/integration/fixtures/csv-decimal-delimiter.csv",
+);
+
+// DOCX whose ZIP directory declares 1,000 bytes for an XML part of 7.8 MB
+export const forgedSizeWordPath = resolve(
+	process.cwd(),
+	"./src/integration/fixtures/forged-size.docx",
+);
+
 // defaultDocument data for `documents` table
 export const file_size = 36884;
 export const num_pages = 1;

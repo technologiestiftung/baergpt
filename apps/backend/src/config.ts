@@ -14,6 +14,9 @@ export interface Config {
 	supabaseJwtKey: string;
 	port?: number;
 	fileUploadLimitMb?: number;
+	maxUnpackedMbDocx: number;
+	maxUnpackedMbXlsx: number;
+	maxTableCells: number;
 	nodeEnv?: string;
 	modelTemperature: number;
 	fastModelIdentifier: string;
@@ -200,6 +203,15 @@ export const config: Config = {
 	supabaseJwtKey: process.env.SUPABASE_JWT_KEY,
 	port: parseInt(process.env.PORT, 10) || 3000,
 	fileUploadLimitMb: parseInt(process.env.UPLOAD_FILE_SIZE_LIMIT_MB, 10),
+	maxUnpackedMbDocx: parseInt(
+		process.env.UPLOAD_MAX_UNPACKED_MB_DOCX || "100",
+		10,
+	),
+	maxUnpackedMbXlsx: parseInt(
+		process.env.UPLOAD_MAX_UNPACKED_MB_XLSX || "100",
+		10,
+	),
+	maxTableCells: parseInt(process.env.UPLOAD_MAX_TABLE_CELLS || "200000", 10),
 	nodeEnv: process.env.NODE_ENV,
 	modelTemperature: parseFloat(process.env.MODEL_TEMPERATURE),
 	fastModelIdentifier: process.env.FAST_MODEL_IDENTIFIER,
