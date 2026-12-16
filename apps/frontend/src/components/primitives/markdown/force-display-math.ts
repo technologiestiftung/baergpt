@@ -24,25 +24,58 @@ function isLineEnd(next: ElementContent | RootContent | undefined) {
 	);
 }
 
-function forceDisplay(node: Root | RootContent): void {
+// Formatting around math, like "**$$x$$**", doesn't start a new line
+const INLINE_TAGS = new Set([
+	"a",
+	"b",
+	"del",
+	"em",
+	"i",
+	"mark",
+	"s",
+	"span",
+	"strong",
+	"sub",
+	"sup",
+	"u",
+]);
+
+interface Context {
+	inTableCell: boolean;
+	atLineStart: boolean;
+	atLineEnd: boolean;
+}
+
+function forceDisplay(node: Root | RootContent, context: Context): void {
 	if (!("children" in node)) {
 		return;
 	}
-	const isTableCell =
-		node.type === "element" && (node.tagName === "td" || node.tagName === "th");
+	const isElement = node.type === "element";
+	const inTableCell =
+		context.inTableCell ||
+		(isElement && (node.tagName === "td" || node.tagName === "th"));
+	const isInline = isElement && INLINE_TAGS.has(node.tagName);
 	const children: (ElementContent | RootContent)[] = node.children;
 	children.forEach((child, index) => {
+		const atLineStart =
+			isInline && index === 0
+				? context.atLineStart
+				: isLineStart(children[index - 1]);
+		const atLineEnd =
+			isInline && index === children.length - 1
+				? context.atLineEnd
+				: isLineEnd(children[index + 1]);
 		if (
-			!isTableCell &&
+			!inTableCell &&
 			isMathInlineElement(child) &&
-			isLineStart(children[index - 1]) &&
-			isLineEnd(children[index + 1])
+			atLineStart &&
+			atLineEnd
 		) {
 			child.properties.className = (child.properties.className as string[]).map(
 				(name) => (name === "math-inline" ? "math-display" : name),
 			);
 		}
-		forceDisplay(child);
+		forceDisplay(child, { inTableCell, atLineStart, atLineEnd });
 	});
 }
 
@@ -52,6 +85,10 @@ function forceDisplay(node: Root | RootContent): void {
  */
 export function rehypeForceDisplayMath() {
 	return (tree: Root): void => {
-		forceDisplay(tree);
+		forceDisplay(tree, {
+			inTableCell: false,
+			atLineStart: true,
+			atLineEnd: true,
+		});
 	};
 }

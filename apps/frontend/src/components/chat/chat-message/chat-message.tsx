@@ -14,6 +14,7 @@ import { type JSX, memo, useEffect, useMemo, useState } from "react";
 import { createMarkdownLinkWithDatawrapperEmbed } from "../../primitives/markdown/datawrapper-embed.tsx";
 import { rehypeForceDisplayMath } from "../../primitives/markdown/force-display-math.ts";
 import { normalizeMathDelimiters } from "../../primitives/markdown/normalize-math-delimiters.ts";
+import { withFreshMacros } from "../../primitives/markdown/rehype-katex-fresh-macros.ts";
 import { ThinkingTraces } from "./thinking-traces.tsx";
 import { config } from "../../../config.ts";
 import { captureError } from "../../../monitoring/capture-error.ts";
@@ -59,10 +60,7 @@ function loadMathPlugins(): Promise<MathPlugins> {
 		.then(
 			([{ default: remarkMath }, { default: rehypeKatex }]): MathPlugins => ({
 				remark: [[remarkMath, { singleDollarTextMath: false }]],
-				rehype: [
-					rehypeForceDisplayMath,
-					[rehypeKatex, { macros: { "\\frac": "\\dfrac" } }],
-				],
+				rehype: [rehypeForceDisplayMath, withFreshMacros(rehypeKatex)],
 			}),
 		)
 		.catch((error: unknown) => {

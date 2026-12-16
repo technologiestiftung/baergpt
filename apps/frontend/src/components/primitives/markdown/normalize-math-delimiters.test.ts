@@ -106,6 +106,26 @@ describe("normalizeMathDelimiters", () => {
 		expect(normalizeMathDelimiters(input)).toBe(input);
 	});
 
+	it("ends unclosed fences with their block quote or list item", () => {
+		expect(normalizeMathDelimiters("> ```\n> \\(y\\)\nDanach \\(z\\)")).toBe(
+			"> ```\n> \\(y\\)\nDanach $$z$$",
+		);
+		expect(
+			normalizeMathDelimiters("- Punkt\n\n  ```\n  \\(y\\)\n\nDanach \\(z\\)"),
+		).toBe("- Punkt\n\n  ```\n  \\(y\\)\n\nDanach $$z$$");
+	});
+
+	it("keeps blank lines inside nested fences protected", () => {
+		const input =
+			"> ```\n>\n> \\(y\\)\n> ```\n\n- a\n\n  ```\n\n  \\(y\\)\n  ```";
+		expect(normalizeMathDelimiters(input)).toBe(input);
+	});
+
+	it("leaves unclosed top-level fences alone up to the end", () => {
+		const input = "```\n\\(y\\)\n\nText \\(z\\)";
+		expect(normalizeMathDelimiters(input)).toBe(input);
+	});
+
 	it("leaves code and existing $$ math alone", () => {
 		const input =
 			"```latex\n\\[ x \\]\n[ \\alpha ]\n```\n`\\(y\\)` $$\\[ z \\]$$";

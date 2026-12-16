@@ -7,8 +7,10 @@ const INLINE_MATH_PATTERN = /\\[a-zA-Z]+|[=^_{}+<>]|^[a-zA-Z]$/;
 const MATH_DELIMITER_PATTERN = new RegExp(
 	[
 		// Left untouched: code fences and inline code
-		// Indent and ">" allow for fences nested in lists and block quotes
-		String.raw`^[ \t>]*(?<fenceMarker>(?<fenceChar>[\`~])\k<fenceChar>{2,})[\s\S]*?(?:^[ \t>]*\k<fenceMarker>\k<fenceChar>*[ \t]*$|(?![\s\S]))`,
+		// ">" and indent allow for fences nested in block quotes and lists; a
+		// fence ends with its container, at the first line without the same ">"
+		// or, unless blank, without the same indent
+		String.raw`^(?<fenceQuotes>(?:[ \t]*>)*)(?<fenceIndent>[ \t]*)(?<fenceMarker>(?<fenceChar>[\`~])\k<fenceChar>{2,}).*(?:\n(?!\k<fenceQuotes>[ \t]*\k<fenceMarker>\k<fenceChar>*[ \t]*$)\k<fenceQuotes>(?:\k<fenceIndent>.*|[ \t]*$))*(?:\n\k<fenceQuotes>[ \t]*\k<fenceMarker>\k<fenceChar>*[ \t]*$)?`,
 		String.raw`(?<ticks>\`+)[\s\S]*?\k<ticks>`,
 		String.raw`\$\$(?<dollarMath>[\s\S]*?)\$\$`,
 		String.raw`\\\[(?<bracketMath>[\s\S]+?)\\\]`,
