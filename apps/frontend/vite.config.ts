@@ -78,6 +78,13 @@ export default defineConfig({
 						) {
 							return "vendor-syntax-highlight";
 						}
+						if (
+							["katex", "remark-math", "rehype-katex"].some((pkg) =>
+								id.includes(`node_modules/${pkg}/`),
+							)
+						) {
+							return "vendor-math";
+						}
 					}
 				},
 			},
