@@ -70,21 +70,6 @@ export type IncomingChatMessage = ModelMessage & {
 	external_tool_context?: boolean;
 };
 
-export type ChatMessageBody = {
-	messages: IncomingChatMessage[];
-	user_id: string;
-	chat_id: number;
-	search_type: string;
-	allowed_document_ids: number[];
-	allowed_folder_ids: number[];
-	is_addressed_formal: boolean;
-	user_title: string;
-	user_name: string;
-	active_tools: ActiveTools[];
-	llm_model: string;
-	extended_thinking?: boolean;
-};
-
 export type ActiveTools =
 	| "ragSearchTool"
 	| "webSearchTool"
