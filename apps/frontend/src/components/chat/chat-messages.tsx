@@ -33,16 +33,16 @@ export const ChatMessages: React.FC = () => {
 	const hasError = status === "error";
 
 	return (
-		<div className="relative flex-1 min-h-0 w-full max-w-[700px]">
+		<div className="relative flex-1 min-h-0 w-full">
 			<output
 				ref={messagesContainerRef}
 				onScroll={onScroll}
-				className="h-full flex w-full justify-center overflow-y-auto text-dunkelblau-200"
+				className="chat-scrollbar h-full flex w-full justify-center overflow-y-auto [contain:inline-size] px-4 md:px-8 text-dunkelblau-200"
 				form={chatFormId}
 				role="log"
 			>
 				<h2 className="sr-only">{Content["chat.messages.heading"]}</h2>
-				<div className="w-full h-full flex flex-col gap-y-1 lg:gap-y-3.5">
+				<div className="w-full max-w-[700px] h-full flex flex-col gap-y-1 lg:gap-y-3.5">
 					<div
 						ref={contentRef}
 						className="flex w-full flex-col gap-y-1 lg:gap-y-3.5 first:pt-4 pb-2"

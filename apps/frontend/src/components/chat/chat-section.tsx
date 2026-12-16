@@ -16,16 +16,18 @@ export const ChatSection: React.FC = () => {
 	const currentMessages = currentChat?.messages || [];
 
 	return (
-		<DropZoneWrapperChat className="text-dunkelblau-100 w-full max-w-full mx-auto flex h-[95%] md:h-full flex-col items-center justify-between pb-3.5 md:pb-5 relative px-4 md:px-8">
+		<DropZoneWrapperChat className="text-dunkelblau-100 w-full max-w-full mx-auto flex h-[95%] md:h-full flex-col items-center justify-between pb-3.5 md:pb-5 relative">
 			{currentMessages.length === 0 ? (
-				<div className="flex flex-col justify-center w-full h-full max-w-[760px] overflow-y-auto gap-y-4">
-					<GetStarted />
-					<ChatInfoMessage />
+				<div className="flex justify-center w-full h-full px-4 md:px-8">
+					<div className="flex flex-col justify-center w-full h-full max-w-[760px] overflow-y-auto gap-y-4">
+						<GetStarted />
+						<ChatInfoMessage />
+					</div>
 				</div>
 			) : (
 				<div className="w-full flex flex-col h-full justify-between items-center">
 					<ChatMessages />
-					<div className="w-full flex flex-col justify-center items-center self-end">
+					<div className="w-full flex flex-col justify-center items-center self-end px-4 md:px-8">
 						<div className="relative z-10 -mt-2 w-full max-w-[700px] flex flex-col">
 							<ChatForm />
 						</div>
