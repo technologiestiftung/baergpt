@@ -45,7 +45,7 @@ export const ChatMessages: React.FC = () => {
 				<div className="w-full h-full flex flex-col gap-y-1 lg:gap-y-3.5">
 					<div
 						ref={contentRef}
-						className="flex w-full flex-col gap-y-1 lg:gap-y-3.5 first:pt-4"
+						className="flex w-full flex-col gap-y-1 lg:gap-y-3.5 first:pt-4 pb-2"
 					>
 						{messages.map((message) => (
 							<ChatMessage key={message.clientKey} message={message} />

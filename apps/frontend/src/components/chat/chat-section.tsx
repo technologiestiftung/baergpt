@@ -26,7 +26,7 @@ export const ChatSection: React.FC = () => {
 				<div className="w-full flex flex-col h-full justify-between items-center">
 					<ChatMessages />
 					<div className="w-full flex flex-col justify-center items-center self-end">
-						<div className="w-full max-w-[700px] flex flex-col">
+						<div className="relative z-10 -mt-2 w-full max-w-[700px] flex flex-col">
 							<ChatForm />
 						</div>
 						<p className="text-center text-sm leading-5 font-normal text-dunkelblau-80 mt-2 w-full max-w-[700px]">
