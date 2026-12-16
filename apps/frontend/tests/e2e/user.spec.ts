@@ -200,16 +200,16 @@ testWithLoggedInUser.describe("User Profile", () => {
 			const promptInput = page.locator("#personalPrompt");
 			await expect(promptInput).toBeVisible();
 
-			await expect(promptInput).toHaveAttribute("maxLength", "500");
+			await expect(promptInput).toHaveAttribute("maxLength", "1500");
 
-			const longText = "a".repeat(505);
+			const longText = "a".repeat(1505);
 			await promptInput.fill(longText);
 
 			const inputValue = await promptInput.inputValue();
-			expect(inputValue.length).toBe(500);
+			expect(inputValue.length).toBe(1500);
 
 			const counterText = page.locator("#personalPromptCounter");
-			await expect(counterText).toContainText("500 / 500");
+			await expect(counterText).toContainText("1500 / 1500");
 		},
 	);
 

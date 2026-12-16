@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "num_embedding_tokens" BIGINT DEFAULT 0,
     "is_addressed_formal" BOOLEAN DEFAULT TRUE,
     "personal_system_prompt" "text",
-    CONSTRAINT "personal_system_prompt_length" CHECK (("char_length" ("personal_system_prompt") <= 500))
+    CONSTRAINT "personal_system_prompt_length" CHECK (("char_length" ("personal_system_prompt") <= 1500))
 );
 
 ALTER TABLE "public"."profiles" OWNER TO "postgres";
