@@ -1,10 +1,4 @@
-import {
-	type FormEvent,
-	type RefObject,
-	useRef,
-	useState,
-	useEffect,
-} from "react";
+import { type FormEvent, useRef, useState, useEffect } from "react";
 import Content from "../../../content.ts";
 import { checkEmailAllowed } from "../../../api/auth/check-email-allowed.ts";
 import { captureError } from "../../../monitoring/capture-error.ts";
@@ -29,7 +23,7 @@ export function EmailInput({
 }) {
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [value, setValue] = useState<string>(defaultValue || "");
-	const [showError, setShowError] = useState<boolean>(false);
+	const [errorMessage, setErrorMessage] = useState<string>("");
 
 	useEffect(() => {
 		// Clean up on unmount
@@ -39,19 +33,21 @@ export function EmailInput({
 		};
 	}, []);
 
+	const cancelEmailAllowedCheck = () => {
+		if (debounceTimer) {
+			clearTimeout(debounceTimer);
+		}
+		abortController?.abort();
+	};
+
 	const debouncedEmailAllowedCheck = (email: string) => {
 		const input = inputRef.current;
 		if (!input) {
 			return;
 		}
 
-		// Clear previous timer and in-flight request
-		if (debounceTimer) {
-			clearTimeout(debounceTimer);
-		}
-		abortController?.abort();
+		cancelEmailAllowedCheck();
 
-		// While debouncing, mark as pending (no custom validity — let native type check pass)
 		debounceTimer = setTimeout(async () => {
 			abortController = new AbortController();
 
@@ -71,32 +67,43 @@ export function EmailInput({
 
 			if (!isAllowed) {
 				input.setCustomValidity(Content["form.validation.email.customError"]);
+				setErrorMessage(getErrorMessage(input));
 			} else {
 				input.setCustomValidity("");
 			}
-
-			setShowError(!input.validity.valid);
 		}, DEBOUNCE_MS);
 	};
 
 	const handleInput = (event: FormEvent<HTMLInputElement>) => {
-		const newValue = event.currentTarget.value;
-		setValue(newValue);
+		const input = event.currentTarget;
+		setValue(input.value);
+		input.setCustomValidity("");
 
-		// Clear any previous custom error while the user is still typing
-		event.currentTarget.setCustomValidity("");
-
-		if (useEmailAllowedCheck) {
-			debouncedEmailAllowedCheck(newValue);
+		// Only hide errors while typing; new errors wait for blur or submit
+		if (errorMessage && getErrorMessage(input) !== errorMessage) {
+			setErrorMessage("");
 		}
 
-		if (inputRef.current) {
-			setShowError(!inputRef.current.validity.valid);
+		if (!useEmailAllowedCheck) {
+			return;
+		}
+
+		if (input.value && !input.validity.typeMismatch) {
+			debouncedEmailAllowedCheck(input.value);
+		} else {
+			cancelEmailAllowedCheck();
 		}
 	};
 
-	const handleInvalid = () => {
-		setShowError(true);
+	const handleBlur = (event: FormEvent<HTMLInputElement>) => {
+		const input = event.currentTarget;
+		if (input.value) {
+			setErrorMessage(getErrorMessage(input));
+		}
+	};
+
+	const handleInvalid = (event: FormEvent<HTMLInputElement>) => {
+		setErrorMessage(getErrorMessage(event.currentTarget));
 	};
 
 	return (
@@ -109,21 +116,23 @@ export function EmailInput({
 				required
 				value={value}
 				onInput={handleInput}
+				onBlur={handleBlur}
 				onInvalid={handleInvalid}
+				aria-invalid={Boolean(errorMessage)}
 				className={`
 					peer border border-schwarz-40 rounded-3px p-2.5
 					focus-visible:outline-default 
-					user-invalid:border-berlin-rot
+					aria-[invalid=true]:border-berlin-rot
 					focus:text-black
 					${className}
 				`}
 				placeholder={placeholder}
 			/>
-			{showError && (
+			{errorMessage && (
 				<div
 					className="text-berlin-rot mt-1.5 text-sm"
 					dangerouslySetInnerHTML={{
-						__html: getErrorMessage(inputRef),
+						__html: errorMessage,
 					}}
 				/>
 			)}
@@ -131,18 +140,8 @@ export function EmailInput({
 	);
 }
 
-function getErrorMessage(ref: RefObject<HTMLInputElement>) {
-	const current = ref.current;
-
-	if (!current) {
-		return "";
-	}
-
-	const validity = current.validity;
-
-	if (!validity) {
-		return "";
-	}
+function getErrorMessage(input: HTMLInputElement) {
+	const validity = input.validity;
 
 	if (validity.typeMismatch) {
 		return Content["form.validation.email.typeMismatch"];

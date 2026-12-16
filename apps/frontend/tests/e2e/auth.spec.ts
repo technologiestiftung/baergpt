@@ -151,6 +151,22 @@ test.describe("Login", () => {
 		await expect(page.getByText("Das E-Mail-Format ist falsch.")).toBeVisible();
 	});
 
+	test("Email format error waits until the field is left", async ({ page }) => {
+		await page.goto("/login/");
+
+		const emailInput = page.locator("#email");
+		const formatError = page.getByText("Das E-Mail-Format ist falsch.");
+
+		await emailInput.fill("user");
+		await expect(formatError).toBeHidden();
+
+		await emailInput.blur();
+		await expect(formatError).toBeVisible();
+
+		await emailInput.fill("user@ts.berlin");
+		await expect(formatError).toBeHidden();
+	});
+
 	test("Confirm-otp page reached via login links back to login to change the email", async ({
 		page,
 	}) => {
