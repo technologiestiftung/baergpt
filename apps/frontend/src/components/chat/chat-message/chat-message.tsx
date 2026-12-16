@@ -121,10 +121,7 @@ export const ChatMessage = memo(function ChatMessage({
 			.catch(captureError);
 	}, [hasCodeFence, loadedRehypePlugins]);
 
-	const markdown = useMemo(
-		() => (role === "assistant" ? normalizeMathDelimiters(content) : content),
-		[role, content],
-	);
+	const markdown = useMemo(() => normalizeMathDelimiters(content), [content]);
 	const hasMath = MATH_PATTERN.test(markdown);
 	const [loadedMathPlugins, setLoadedMathPlugins] =
 		useState<MathPlugins | null>(null);
@@ -181,7 +178,7 @@ export const ChatMessage = memo(function ChatMessage({
 						className="markdown-container markdown-container-user"
 						components={customComponents}
 					>
-						{content}
+						{markdown}
 					</ReactMarkdown>
 				</UserMessage>
 			)}

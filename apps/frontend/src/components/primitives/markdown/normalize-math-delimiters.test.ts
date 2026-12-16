@@ -33,6 +33,20 @@ describe("normalizeMathDelimiters", () => {
 		);
 	});
 
+	it("converts $ math", () => {
+		expect(
+			normalizeMathDelimiters(
+				"- $k_s$: Koeffizient, $0 \\le k_s \\le 1$, Vektor $L$",
+			),
+		).toBe("- $$k_s$$: Koeffizient, $$0 \\le k_s \\le 1$$, Vektor $$L$$");
+	});
+
+	it("leaves prices and shell variables alone", () => {
+		const input =
+			"Kostet $5 und $10, oder $5-$10, also 5$ bis 10$. Pfad: $HOME/$USER, \\$x\\$";
+		expect(normalizeMathDelimiters(input)).toBe(input);
+	});
+
 	it("puts multi-line $$ math on one line", () => {
 		const input =
 			"$$\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}$$\n\nMore text here.";
