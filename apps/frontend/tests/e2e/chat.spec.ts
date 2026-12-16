@@ -1370,7 +1370,7 @@ test.describe("Chat", () => {
 			const answer = page.getByTestId("assistant-message-markdown-container");
 			await expect(answer).not.toBeEmpty();
 
-			const messagesContainer = page.getByRole("log");
+			const messagesContainer = page.getByTestId("chat-scroll-container");
 			const question = page.getByTestId("user-message-markdown-container");
 
 			// The freshly sent question should be pinned near the top of the

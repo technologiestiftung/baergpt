@@ -4,7 +4,6 @@ import type { RefObject } from "react";
 const SCROLL_THRESHOLD = 32;
 const USER_MESSAGE_SELECTOR = '[data-testid="user-message-markdown-container"]';
 
-type OutputRef = RefObject<HTMLOutputElement | null>;
 type DivRef = RefObject<HTMLDivElement | null>;
 
 export type PendingScrollToMessage = {
@@ -13,9 +12,10 @@ export type PendingScrollToMessage = {
 };
 
 interface ChatScrollingStore {
-	containerRef: OutputRef;
+	containerRef: DivRef;
 	contentRef: DivRef;
 	spacerRef: DivRef;
+	footerRef: DivRef;
 	isAtBottom: boolean;
 	isReservingSpace: boolean;
 	pendingScrollToMessage: PendingScrollToMessage | null;
@@ -32,6 +32,7 @@ export const useChatScrollingStore = create<ChatScrollingStore>()(
 		containerRef: { current: null },
 		contentRef: { current: null },
 		spacerRef: { current: null },
+		footerRef: { current: null },
 		isAtBottom: true,
 		isReservingSpace: false,
 		pendingScrollToMessage: null,
@@ -132,12 +133,11 @@ export const useChatScrollingStore = create<ChatScrollingStore>()(
 				spacer.style.height = "0px";
 			}
 
-			const matchRange = findTextRange(messageElement, query.trim());
-			if (matchRange) {
-				scrollRangeIntoContainerCenter(container, matchRange);
-			} else {
-				messageElement.scrollIntoView({ block: "center", behavior: "smooth" });
-			}
+			scrollIntoContainerCenter(
+				container,
+				findTextRange(messageElement, query.trim()) ?? messageElement,
+				get().footerRef.current?.offsetHeight ?? 0,
+			);
 
 			set({ pendingScrollToMessage: null });
 			get().updateIsAtBottom();
@@ -145,7 +145,7 @@ export const useChatScrollingStore = create<ChatScrollingStore>()(
 	}),
 );
 
-function getLastUserMessageTop(container: HTMLOutputElement) {
+function getLastUserMessageTop(container: HTMLDivElement) {
 	const userMessages = container.querySelectorAll<HTMLElement>(
 		USER_MESSAGE_SELECTOR,
 	);
@@ -161,7 +161,7 @@ function getLastUserMessageTop(container: HTMLOutputElement) {
 }
 
 function getContentHeight(
-	container: HTMLOutputElement,
+	container: HTMLDivElement,
 	spacer: HTMLDivElement | null,
 ) {
 	return container.scrollHeight - (spacer?.offsetHeight ?? 0);
@@ -195,16 +195,19 @@ function findTextRange(root: HTMLElement, query: string): Range | null {
 	return null;
 }
 
-function scrollRangeIntoContainerCenter(
-	container: HTMLOutputElement,
-	range: Range,
+function scrollIntoContainerCenter(
+	container: HTMLDivElement,
+	target: Range | Element,
+	footerHeight: number,
 ) {
-	const rangeRect = range.getBoundingClientRect();
+	const targetRect = target.getBoundingClientRect();
 	const containerRect = container.getBoundingClientRect();
-	const rangeTopInContainer =
-		rangeRect.top - containerRect.top + container.scrollTop;
+	const targetTopInContainer =
+		targetRect.top - containerRect.top + container.scrollTop;
 	const targetTop =
-		rangeTopInContainer - container.clientHeight / 2 + rangeRect.height / 2;
+		targetTopInContainer -
+		(container.clientHeight - footerHeight) / 2 +
+		targetRect.height / 2;
 
 	container.scrollTo({
 		top: Math.max(0, targetTop),

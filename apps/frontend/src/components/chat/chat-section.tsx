@@ -16,35 +16,30 @@ export const ChatSection: React.FC = () => {
 	const currentMessages = currentChat?.messages || [];
 
 	return (
-		<DropZoneWrapperChat className="text-dunkelblau-100 w-full max-w-full mx-auto flex h-[95%] md:h-full flex-col items-center justify-between pb-3.5 md:pb-5 relative">
+		<DropZoneWrapperChat className="text-dunkelblau-100 w-full max-w-full mx-auto flex h-[95%] md:h-full flex-col items-center justify-between relative">
 			{currentMessages.length === 0 ? (
-				<div className="flex justify-center w-full h-full px-4 md:px-8">
+				<div className="flex justify-center w-full h-full px-4 md:px-8 pb-3.5 md:pb-5">
 					<div className="flex flex-col justify-center w-full h-full max-w-[760px] overflow-y-auto gap-y-4">
 						<GetStarted />
 						<ChatInfoMessage />
 					</div>
 				</div>
 			) : (
-				<div className="w-full flex flex-col h-full justify-between items-center">
-					<ChatMessages />
-					<div className="w-full flex flex-col justify-center items-center self-end px-4 md:px-8">
-						<div className="relative z-10 -mt-2 w-full max-w-[700px] flex flex-col">
-							<ChatForm />
-						</div>
-						<p className="text-center text-sm leading-5 font-normal text-dunkelblau-80 mt-2 w-full max-w-[700px]">
-							<span>{Content["chat.disclaimer.p1"]}</span>{" "}
-							<a
-								href={Content["chat.disclaimer.p2.link"]}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="underline hover:text-dunkelblau-200"
-							>
-								{Content["chat.disclaimer.p2"]}
-							</a>
-							<span> {Content["chat.disclaimer.p3"]}</span>
-						</p>
-					</div>
-				</div>
+				<ChatMessages>
+					<ChatForm />
+					<p className="text-center text-sm leading-5 font-normal text-dunkelblau-80 mt-2">
+						<span>{Content["chat.disclaimer.p1"]}</span>{" "}
+						<a
+							href={Content["chat.disclaimer.p2.link"]}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="underline hover:text-dunkelblau-200"
+						>
+							{Content["chat.disclaimer.p2"]}
+						</a>
+						<span> {Content["chat.disclaimer.p3"]}</span>
+					</p>
+				</ChatMessages>
 			)}
 		</DropZoneWrapperChat>
 	);
