@@ -14,12 +14,14 @@ export function EmailInput({
 	className = "",
 	defaultValue = "",
 	useEmailAllowedCheck,
+	hint,
 }: {
 	id: string;
 	placeholder?: string;
 	className?: string;
 	defaultValue?: string;
 	useEmailAllowedCheck: boolean;
+	hint?: string;
 }) {
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [value, setValue] = useState<string>(defaultValue || "");
@@ -128,6 +130,7 @@ export function EmailInput({
 				`}
 				placeholder={placeholder}
 			/>
+			{hint && <p className="text-xs leading-4 text-dunkelblau-65">{hint}</p>}
 			{errorMessage && (
 				<div
 					className="text-berlin-rot mt-1.5 text-sm"
