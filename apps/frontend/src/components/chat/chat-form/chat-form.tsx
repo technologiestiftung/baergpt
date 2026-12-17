@@ -94,9 +94,9 @@ export const ChatForm: React.FC<ChatFormProps> = ({
 		onContentChange?.(event.target.value);
 	};
 
-	const focusTextArea = () => {
+	const focusTextArea = (preventScroll = false) => {
 		shouldSuppressFocusRing.current = true;
-		textareaRef.current?.focus();
+		textareaRef.current?.focus({ preventScroll });
 	};
 
 	const setContent = (content: string) => {
@@ -144,7 +144,9 @@ export const ChatForm: React.FC<ChatFormProps> = ({
 			setContent,
 		};
 		activeChatForm = handle;
-		focusTextArea();
+		// WebKit reveals a focused textarea after layout, which cancels the
+		// smooth scroll to a search match in the chat's scroll container.
+		focusTextArea(true);
 
 		return () => {
 			if (activeChatForm === handle) {
