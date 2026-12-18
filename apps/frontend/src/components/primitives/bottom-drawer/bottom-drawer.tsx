@@ -40,7 +40,7 @@ export function BottomDrawer({
 			onClick={handleClose}
 		>
 			<div
-				className={`fixed left-0 w-full bottom-0 h-fit max-h-[calc(100%-calc(50px+18px)-84px)] flex flex-col rounded-t-2xl shadow-lg transition-transform duration-300 ease-in-out ${
+				className={`fixed left-0 w-full bottom-0 h-[90dvh] flex flex-col rounded-t-2xl shadow-lg transition-transform duration-300 ease-in-out ${
 					isOpen ? "translate-y-0" : "translate-y-full"
 				} ${isClosing ? "translate-y-full" : ""}
                 ${style === "dark" ? "bg-dunkelblau-100" : "bg-hellblau-50"}`}
