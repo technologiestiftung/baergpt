@@ -323,4 +323,23 @@
 	.chatsearch-scrollbar::-webkit-scrollbar-thumb:hover {
 		background: theme("colors.dunkelblau-40");
 	}
+
+	.chat-scrollbar {
+		scrollbar-gutter: stable both-edges;
+		scrollbar-width: thin;
+		scrollbar-color: theme("colors.dunkelblau-40") transparent;
+	}
+
+	.chat-scrollbar::-webkit-scrollbar {
+		width: 6px;
+	}
+
+	.chat-scrollbar::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	.chat-scrollbar::-webkit-scrollbar-thumb {
+		background-color: theme("colors.dunkelblau-40");
+		border-radius: 9999px;
+	}
 }
