@@ -64,12 +64,9 @@ export function LoginPage() {
 								id="email"
 								placeholder="vorname.nachname@subdomain.berlin.de"
 								useEmailAllowedCheck={false}
+								hint={Content["loginPage.otpHint"]}
 								className="h-12 !px-3 !border-dunkelblau-50 text-base leading-6 placeholder:text-dunkelblau-65"
 							/>
-							<p className="text-xs leading-4 text-dunkelblau-65">
-								{Content["loginPage.otpHint"]}
-							</p>
-
 							{error && (
 								<div
 									className="text-berlin-rot mt-2.5 text-sm"
