@@ -94,9 +94,9 @@ export const ChatForm: React.FC<ChatFormProps> = ({
 		onContentChange?.(event.target.value);
 	};
 
-	const focusTextArea = () => {
+	const focusTextArea = (preventScroll = false) => {
 		shouldSuppressFocusRing.current = true;
-		textareaRef.current?.focus();
+		textareaRef.current?.focus({ preventScroll });
 	};
 
 	const setContent = (content: string) => {
@@ -144,7 +144,9 @@ export const ChatForm: React.FC<ChatFormProps> = ({
 			setContent,
 		};
 		activeChatForm = handle;
-		focusTextArea();
+		// WebKit reveals a focused textarea after layout, which cancels the
+		// smooth scroll to a search match in the chat's scroll container.
+		focusTextArea(true);
 
 		return () => {
 			if (activeChatForm === handle) {
@@ -274,8 +276,8 @@ export const ChatForm: React.FC<ChatFormProps> = ({
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className={`relative flex flex-col max-h-[290px] mx-[1px] focus-visible:outline-2px hover:outline hover:outline-offset-[-2px] hover:outline-dunkelblau-100 border border-dunkelblau-100 rounded-[3px]
-				${isOneSourceActive && "bg-hellblau-40 focus-visible:outline-3px hover:outline hover:outline-offset-[-1px]"}`}
+			className={`relative flex flex-col max-h-[290px] focus-visible:outline-2px hover:outline hover:outline-offset-[-2px] hover:outline-dunkelblau-100 border border-dunkelblau-100 rounded-[3px]
+				${isOneSourceActive ? "bg-hellblau-40 focus-visible:outline-3px hover:outline hover:outline-offset-[-1px]" : "bg-white"}`}
 			id={chatFormId}
 		>
 			<SelectedChatItemsCollapsible />

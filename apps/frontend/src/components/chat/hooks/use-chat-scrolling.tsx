@@ -10,6 +10,7 @@ export function useChatScrolling(
 		containerRef,
 		contentRef,
 		spacerRef,
+		footerRef,
 		isAtBottom,
 		pendingScrollToMessage,
 		updateIsAtBottom,
@@ -118,10 +119,30 @@ export function useChatScrolling(
 		return () => observer.disconnect();
 	}, [currentChatId, adjustSpacer, updateIsAtBottom]);
 
+	useLayoutEffect(() => {
+		const footer = footerRef.current;
+		if (!footer) {
+			return () => {};
+		}
+		let isInitialCallback = true;
+		const observer = new ResizeObserver(() => {
+			if (isInitialCallback) {
+				isInitialCallback = false;
+				return;
+			}
+			if (useChatScrollingStore.getState().isAtBottom) {
+				scrollToBottom("auto");
+			}
+		});
+		observer.observe(footer);
+		return () => observer.disconnect();
+	}, [footerRef, scrollToBottom]);
+
 	return {
 		messagesContainerRef: containerRef,
 		contentRef,
 		spacerRef,
+		footerRef,
 		isAtBottom,
 		onScroll: updateIsAtBottom,
 	};
